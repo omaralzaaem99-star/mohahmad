@@ -18,6 +18,7 @@ import { Ltr, Notice, PaymentBadge, QuoteBadge, Section, StatusBadge } from '@/c
 import { addInternalNote, recordPayment, replyMessage, setEta, updateStatus } from '../actions';
 import { QuoteBuilder } from './QuoteBuilder';
 import { MarkMessagesRead } from './MarkMessagesRead';
+import { StorySection } from './StorySection';
 
 const FIELD_LABELS: Record<string, string> = { title: 'العنوان', due_date: 'الموعد المطلوب', occasion: 'المناسبة', card_text: 'نص البطاقة', details: 'تفاصيل', size: 'المقاس' };
 
@@ -43,6 +44,8 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
     gateway_txn_id: string | null; is_live: boolean | null; error_message: string | null; created_at: string; paid_at: string | null;
   }[];
   const isOnline = (o as { payment_method?: string }).payment_method === 'online';
+  const { data: storyRows } = await supabase.from('story_requests').select('*, story_preview_files(*)').eq('order_id', id).order('created_at');
+  const stories = (storyRows ?? []) as unknown as Parameters<typeof StorySection>[0]['r'][];
 
   const items = [...o.order_items].sort((a, b) => a.sort - b.sort);
   const quotes = [...o.quotes].sort((a, b) => b.version - a.version);
@@ -120,6 +123,9 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
 
       <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
         <div className="space-y-6">
+          {stories.map((r) => (
+            <StorySection key={r.id} r={r} orderId={o.id} orderStatus={o.status} />
+          ))}
           <Section title="العناصر والملفات">
             <ul className="divide-y divide-rule">
               {items.map((it) => {

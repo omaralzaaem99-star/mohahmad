@@ -19,7 +19,7 @@ export function Sidebar({
   displayName: string;
   role: 'staff' | 'admin';
   permissions: StaffPermission[];
-  counts: { pending: number; unread: number; lowStock: number; proPending: number };
+  counts: { pending: number; unread: number; lowStock: number; proPending: number; story: number };
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -31,6 +31,13 @@ export function Sidebar({
         { href: '/orders', label: 'الطلبات', perm: 'orders', badge: counts.pending },
         { href: '/quotes', label: 'عروض الأسعار', perm: 'quotes' },
         { href: '/messages', label: 'الرسائل', perm: 'messages', badge: counts.unread },
+      ],
+    },
+    {
+      title: 'حكايتي',
+      items: [
+        { href: '/hikayati/requests', label: 'طلبات حكايتي', perm: 'orders', badge: counts.story },
+        { href: '/hikayati/content', label: 'صفحة حكايتي والتسعير', perm: 'content' },
       ],
     },
     {
