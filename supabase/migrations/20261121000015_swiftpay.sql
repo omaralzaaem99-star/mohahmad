@@ -629,379 +629,24 @@ end $$;
 -- ---------------------------------------------------------------------
 -- 6) الطلبات: الدفع الإلكتروني فقط عند التفعيل
 -- ---------------------------------------------------------------------
-create or replace function private.place_order_base(p_payload jsonb)
-returns jsonb language plpgsql security definer set search_path = '' as $$
+do $do$
 declare
-  v_uid uuid := (select auth.uid());
-  v_profile public.profiles;
-  v_settings public.store_settings;
-  v_key uuid;
-  v_fulfillment public.fulfillment_method;
-  v_order public.orders;
-  v_existing public.orders;
-  v_item jsonb;
-  v_idx int := 0;
-  v_kind text;
-  v_qty int;
-  v_product public.products;
-  v_variant public.product_variants;
-  v_service public.services;
-  v_file public.order_files;
-  v_unit int;
-  v_line int;
-  v_needs boolean;
-  v_note text;
-  v_name text;
-  v_opts jsonb;
-  v_opt record;
-  v_code text;
-  v_price jsonb;
-  v_item_id uuid;
-  v_file_ids uuid[];
-  v_attached int;
-  v_subtotal int := 0;
-  v_any_quote boolean := false;
-  v_zone public.delivery_zones;
-  v_addr public.addresses;
-  v_snapshot jsonb;
-  v_recipient_name text;
-  v_recipient_phone text;
-  v_fields jsonb;
-  v_allowed_fields text[] := array['title', 'due_date', 'occasion', 'card_text', 'details', 'size', 'report_type', 'service_type'];
-  k text;
-begin
-  if v_uid is null then
-    raise exception 'AUTH_REQUIRED' using errcode = '28000';
-  end if;
-  select * into v_profile from public.profiles where id = v_uid;
-  if not found or not v_profile.is_complete then
-    raise exception 'PROFILE_INCOMPLETE' using errcode = '22023';
-  end if;
-  select * into v_settings from public.store_settings where id;
-
-  begin
-    v_key := (p_payload ->> 'idempotency_key')::uuid;
-    v_fulfillment := (p_payload ->> 'fulfillment')::public.fulfillment_method;
-  exception when others then
-    raise exception 'INVALID_PAYLOAD' using errcode = '22023';
-  end;
-  if v_key is null or v_fulfillment is null then
-    raise exception 'INVALID_PAYLOAD' using errcode = '22023';
-  end if;
-  -- الدفع: إلكتروني فقط عند تفعيل البوابة، وإلا نقدًا عند الاستلام إن كان مفعّلًا
+  d text := pg_get_functiondef('private.place_order_base(jsonb)'::regprocedure);
+  o text := $o$  if coalesce(p_payload ->> 'payment_method', 'cod') <> 'cod' or not v_settings.cod_enabled then
+    raise exception 'PAYMENT_METHOD_UNAVAILABLE' using errcode = '22023';
+  end if;$o$;
+  n text := $n$  -- الدفع: إلكتروني فقط عند تفعيل البوابة، وإلا نقدًا عند الاستلام إن كان مفعّلًا
   if coalesce(p_payload ->> 'payment_method', 'cod') not in ('cod', 'online')
      or (not v_settings.online_payment_active
          and (coalesce(p_payload ->> 'payment_method', 'cod') <> 'cod' or not v_settings.cod_enabled)) then
     raise exception 'PAYMENT_METHOD_UNAVAILABLE' using errcode = '22023';
+  end if;$n$;
+begin
+  if position(o in d) = 0 then
+    raise exception 'migration: place_order_base payment check — original text not found';
   end if;
-  if jsonb_typeof(p_payload -> 'items') is distinct from 'array'
-     or jsonb_array_length(p_payload -> 'items') = 0
-     or jsonb_array_length(p_payload -> 'items') > 50 then
-    raise exception 'EMPTY_OR_TOO_MANY_ITEMS' using errcode = '22023';
-  end if;
-
-  -- منع التكرار: نفس المفتاح يعيد نفس الطلب
-  select * into v_existing from public.orders where user_id = v_uid and idempotency_key = v_key;
-  if found then
-    return jsonb_build_object('order_id', v_existing.id, 'order_number', v_existing.order_number,
-      'total_iqd', v_existing.total_iqd, 'needs_quote', v_existing.needs_quote,
-      'status', v_existing.status, 'duplicate', true);
-  end if;
-
-  -- طريقة الاستلام والعنوان
-  if v_fulfillment = 'pickup' then
-    if not v_settings.pickup_enabled then
-      raise exception 'PICKUP_UNAVAILABLE' using errcode = '22023';
-    end if;
-    v_recipient_name := coalesce(private.clean_text(p_payload ->> 'recipient_name', 80), v_profile.full_name);
-    v_recipient_phone := coalesce(private.clean_text(p_payload ->> 'recipient_phone', 16), v_profile.phone);
-  else
-    if not v_settings.delivery_enabled then
-      raise exception 'DELIVERY_UNAVAILABLE' using errcode = '22023';
-    end if;
-    if p_payload ? 'address_id' and nullif(p_payload ->> 'address_id', '') is not null then
-      select * into v_addr from public.addresses
-       where id = (p_payload ->> 'address_id')::uuid and user_id = v_uid;
-      if not found then
-        raise exception 'ADDRESS_NOT_FOUND' using errcode = '22023';
-      end if;
-      select * into v_zone from public.delivery_zones where id = v_addr.zone_id and is_active;
-      v_recipient_name := v_addr.recipient_name;
-      v_recipient_phone := v_addr.recipient_phone;
-      v_snapshot := jsonb_build_object('label', v_addr.label, 'governorate', v_addr.governorate,
-        'area', v_addr.area, 'address_line', v_addr.address_line, 'landmark', v_addr.landmark,
-        'lat', v_addr.lat, 'lng', v_addr.lng);
-    else
-      select * into v_zone from public.delivery_zones
-       where id = nullif(p_payload #>> '{address,zone_id}', '')::uuid and is_active;
-      v_recipient_name := private.clean_text(p_payload #>> '{address,recipient_name}', 80);
-      v_recipient_phone := private.clean_text(p_payload #>> '{address,recipient_phone}', 16);
-      if private.clean_text(p_payload #>> '{address,address_line}', 300) is null then
-        raise exception 'ADDRESS_REQUIRED' using errcode = '22023';
-      end if;
-      v_snapshot := jsonb_build_object(
-        'governorate', v_zone.governorate, 'area', v_zone.area,
-        'address_line', private.clean_text(p_payload #>> '{address,address_line}', 300),
-        'landmark', private.clean_text(p_payload #>> '{address,landmark}', 200),
-        'lat', (p_payload #>> '{address,lat}')::double precision,
-        'lng', (p_payload #>> '{address,lng}')::double precision);
-    end if;
-    if v_zone.id is null then
-      raise exception 'DELIVERY_ZONE_UNAVAILABLE' using errcode = '22023';
-    end if;
-    if v_recipient_name is null or v_recipient_phone is null or v_recipient_phone !~ '^\+[1-9][0-9]{6,14}$' then
-      raise exception 'RECIPIENT_REQUIRED' using errcode = '22023';
-    end if;
-  end if;
-
-  -- إنشاء رأس الطلب أولًا داخل كتلة فرعية لالتقاط سباق المفتاح المكرر
-  begin
-    insert into public.orders (
-      order_number, user_id, idempotency_key, fulfillment, recipient_name, recipient_phone,
-      address_snapshot, delivery_zone_id, delivery_fee_iqd, customer_notes)
-    values (
-      'RT-' || to_char(now() at time zone 'Asia/Baghdad', 'YYMM') || '-' ||
-        lpad(nextval('public.order_number_seq')::text, 5, '0'),
-      v_uid, v_key, v_fulfillment, v_recipient_name, v_recipient_phone,
-      v_snapshot, v_zone.id, coalesce(v_zone.fee_iqd, 0),
-      private.clean_text(p_payload ->> 'customer_notes', 1000))
-    returning * into v_order;
-  exception when unique_violation then
-    select * into v_existing from public.orders where user_id = v_uid and idempotency_key = v_key;
-    return jsonb_build_object('order_id', v_existing.id, 'order_number', v_existing.order_number,
-      'total_iqd', v_existing.total_iqd, 'needs_quote', v_existing.needs_quote,
-      'status', v_existing.status, 'duplicate', true);
-  end;
-
-  -- العناصر
-  for v_item in select * from jsonb_array_elements(p_payload -> 'items') loop
-    v_idx := v_idx + 1;
-    v_kind := v_item ->> 'kind';
-    v_needs := false;
-    v_unit := null;
-    v_line := null;
-    v_note := null;
-    v_opts := '{}'::jsonb;
-    v_price := null;
-    v_file_ids := '{}';
-    begin
-      v_qty := coalesce((v_item ->> 'quantity')::int, 1);
-    exception when others then
-      raise exception 'INVALID_QUANTITY' using errcode = '22023';
-    end;
-    if v_qty < 1 or v_qty > 1000 then
-      raise exception 'INVALID_QUANTITY' using errcode = '22023';
-    end if;
-
-    -- حقول نصية مسموحة فقط
-    v_fields := '{}'::jsonb;
-    if jsonb_typeof(v_item -> 'fields') = 'object' then
-      for k in select jsonb_object_keys(v_item -> 'fields') loop
-        if k = any (v_allowed_fields) and jsonb_typeof(v_item -> 'fields' -> k) = 'string' then
-          v_fields := v_fields || jsonb_build_object(k, left(v_item -> 'fields' ->> k, 500));
-        end if;
-      end loop;
-    end if;
-
-    if jsonb_typeof(v_item -> 'file_ids') = 'array' then
-      select coalesce(array_agg(distinct x::uuid), '{}') into v_file_ids
-        from jsonb_array_elements_text(v_item -> 'file_ids') as x;
-    end if;
-
-    if v_kind = 'product' then
-      select * into v_product from public.products
-       where id = (v_item ->> 'product_id')::uuid
-         and is_visible and archived_at is null
-       for update;
-      if not found then
-        raise exception 'PRODUCT_UNAVAILABLE' using errcode = '22023', detail = v_item ->> 'product_id';
-      end if;
-      v_name := v_product.name;
-      v_unit := v_product.price_iqd;
-      v_variant := null;
-
-      if v_product.has_variants then
-        select * into v_variant from public.product_variants
-         where id = nullif(v_item ->> 'variant_id', '')::uuid and product_id = v_product.id and is_active
-         for update;
-        if not found then
-          raise exception 'VARIANT_REQUIRED' using errcode = '22023', detail = v_product.name;
-        end if;
-        v_name := v_product.name || ' — ' || v_variant.name;
-        v_unit := coalesce(v_variant.price_iqd, v_product.price_iqd);
-        v_opts := v_opts || jsonb_build_object('variant', v_variant.name);
-      end if;
-
-      -- الخيارات الإضافية (تجليد/تغليف) من قائمة المنتج فقط
-      if jsonb_typeof(v_item -> 'selected_options') = 'array' then
-        for v_code in select distinct jsonb_array_elements_text(v_item -> 'selected_options') loop
-          select (e ->> 'label') as label, coalesce((e ->> 'price_iqd')::int, 0) as price into v_opt
-            from jsonb_array_elements(v_product.extra_options) as e
-           where e ->> 'code' = v_code;
-          if not found then
-            raise exception 'OPTION_UNAVAILABLE' using errcode = '22023', detail = v_code;
-          end if;
-          v_unit := coalesce(v_unit, 0) + v_opt.price;
-          v_opts := jsonb_set(v_opts, '{extras}',
-            coalesce(v_opts -> 'extras', '[]'::jsonb) || jsonb_build_object('code', v_code, 'label', v_opt.label, 'price_iqd', v_opt.price));
-        end loop;
-      end if;
-
-      if v_product.pricing_mode = 'quote' then
-        v_needs := true;
-        v_unit := null;
-        v_note := 'يحدد السعر بعد مراجعة المكتب';
-      else
-        v_line := v_unit * v_qty;
-      end if;
-
-      insert into public.order_items (order_id, kind, product_id, variant_id, name_snapshot, options_snapshot,
-        fields, quantity, unit_price_iqd, line_total_iqd, needs_quote, pricing_note, notes, sort)
-      values (v_order.id, 'product', v_product.id, v_variant.id, v_name, v_opts, v_fields, v_qty,
-        v_unit, v_line, v_needs, v_note, private.clean_text(v_item ->> 'notes', 1000), v_idx)
-      returning id into v_item_id;
-
-      -- خصم المخزون بقفل الصف (يمنع التعارض والبيع فوق المتوفر)
-      if v_product.track_stock then
-        if v_variant.id is not null then
-          if v_variant.stock_qty < v_qty then
-            raise exception 'OUT_OF_STOCK' using errcode = '22023', detail = v_name;
-          end if;
-          update public.product_variants set stock_qty = stock_qty - v_qty where id = v_variant.id;
-        else
-          if v_product.stock_qty < v_qty then
-            raise exception 'OUT_OF_STOCK' using errcode = '22023', detail = v_name;
-          end if;
-          update public.products set stock_qty = stock_qty - v_qty where id = v_product.id;
-        end if;
-        insert into public.inventory_movements (product_id, variant_id, delta, reason, order_id, order_item_id, created_by)
-        values (v_product.id, v_variant.id, -v_qty, 'order', v_order.id, v_item_id, v_uid);
-      end if;
-
-    elsif v_kind = 'print' then
-      select * into v_file from public.order_files
-       where id = nullif(v_item ->> 'file_id', '')::uuid and owner_id = v_uid
-       for update;
-      if not found or v_file.status <> 'uploaded' then
-        raise exception 'FILE_NOT_AVAILABLE' using errcode = '22023', detail = v_item ->> 'file_id';
-      end if;
-      if coalesce(v_file.is_encrypted, false) or coalesce(v_file.is_corrupt, false) then
-        raise exception 'FILE_INVALID' using errcode = '22023', detail = v_file.original_name;
-      end if;
-      v_qty := 1;  -- النسخ داخل إعداد الطباعة
-      v_price := private.price_print(
-        v_item -> 'print_config',
-        case
-          when v_file.mime_type in ('image/jpeg', 'image/png') then 1
-          when v_file.mime_type = 'application/pdf' and v_file.inspected_at is not null then v_file.page_count
-          else null  -- Word أو ملف لم يُفحص: لا نخمن
-        end);
-      v_needs := (v_price ->> 'needs_quote')::boolean;
-      if v_needs then
-        v_note := case when v_file.mime_type like 'application/vnd.openxmlformats%'
-                       then 'ملف Word: يحدد عدد الصفحات والسعر بعد مراجعة المكتب'
-                       else 'يحدد السعر بعد مراجعة المكتب' end;
-      else
-        v_line := (v_price ->> 'line_total_iqd')::int;
-        v_unit := v_line;
-      end if;
-      v_file_ids := array[v_file.id];
-
-      insert into public.order_items (order_id, kind, name_snapshot, options_snapshot, print_config, fields,
-        quantity, unit_price_iqd, line_total_iqd, needs_quote, pricing_note, notes, sort)
-      values (v_order.id, 'print', v_file.original_name, v_price,
-        jsonb_build_object(
-          'paper_size', v_item #>> '{print_config,paper_size}',
-          'color_mode', v_item #>> '{print_config,color_mode}',
-          'sides', v_item #>> '{print_config,sides}',
-          'paper_type', v_item #>> '{print_config,paper_type}',
-          'copies', (v_item #>> '{print_config,copies}')::int,
-          'page_range', nullif(v_item #>> '{print_config,page_range}', ''),
-          'finishing', coalesce(v_item #> '{print_config,finishing}', '[]'::jsonb),
-          'page_count', v_file.page_count),
-        v_fields, 1, v_unit, v_line, v_needs, v_note, private.clean_text(v_item ->> 'notes', 1000), v_idx)
-      returning id into v_item_id;
-
-    elsif v_kind = 'service' then
-      select * into v_service from public.services
-       where id = (v_item ->> 'service_id')::uuid and is_visible and archived_at is null;
-      if not found then
-        raise exception 'SERVICE_UNAVAILABLE' using errcode = '22023', detail = v_item ->> 'service_id';
-      end if;
-      if v_qty > v_service.max_quantity then
-        raise exception 'INVALID_QUANTITY' using errcode = '22023';
-      end if;
-      if v_service.requires_file and cardinality(v_file_ids) = 0 then
-        raise exception 'FILE_REQUIRED' using errcode = '22023', detail = v_service.name;
-      end if;
-      if v_service.needs_title and (v_fields ->> 'title') is null then
-        raise exception 'TITLE_REQUIRED' using errcode = '22023', detail = v_service.name;
-      end if;
-      if v_service.needs_due_date and (v_fields ->> 'due_date') is null then
-        raise exception 'DUE_DATE_REQUIRED' using errcode = '22023', detail = v_service.name;
-      end if;
-      v_unit := v_service.base_price_iqd;
-      if jsonb_typeof(v_item -> 'option_ids') = 'array' then
-        for v_opt in
-          select so.* from public.service_options so
-           where so.service_id = v_service.id and so.is_visible
-             and so.id in (select x::uuid from jsonb_array_elements_text(v_item -> 'option_ids') as x)
-        loop
-          v_unit := coalesce(v_unit, 0) + v_opt.price_delta_iqd;
-          v_opts := jsonb_set(v_opts, array[v_opt.group_key],
-            jsonb_build_object('label', v_opt.label, 'group', v_opt.group_label, 'price_delta_iqd', v_opt.price_delta_iqd));
-        end loop;
-        if (select count(*) from jsonb_array_elements_text(v_item -> 'option_ids'))
-           <> (select count(*) from jsonb_object_keys(v_opts)) then
-          raise exception 'OPTION_UNAVAILABLE' using errcode = '22023', detail = v_service.name;
-        end if;
-      end if;
-      if v_service.pricing_mode = 'quote' then
-        v_needs := true;
-        v_unit := null;
-        v_note := 'يحدد السعر بعد مراجعة المكتب';
-      else
-        v_line := v_unit * v_qty;
-      end if;
-      insert into public.order_items (order_id, kind, service_id, name_snapshot, options_snapshot, fields,
-        quantity, unit_price_iqd, line_total_iqd, needs_quote, pricing_note, notes, sort)
-      values (v_order.id, 'service', v_service.id, v_service.name, v_opts, v_fields, v_qty,
-        v_unit, v_line, v_needs, v_note, private.clean_text(v_item ->> 'notes', 1000), v_idx)
-      returning id into v_item_id;
-    else
-      raise exception 'INVALID_ITEM_KIND' using errcode = '22023', detail = coalesce(v_kind, 'null');
-    end if;
-
-    -- ربط الملفات بعد التحقق من ملكيتها وأنها غير مرتبطة بطلب آخر
-    if cardinality(v_file_ids) > 0 then
-      update public.order_files
-         set status = 'attached', order_id = v_order.id, order_item_id = v_item_id
-       where id = any (v_file_ids) and owner_id = v_uid and status = 'uploaded'
-         and coalesce(is_encrypted, false) = false and coalesce(is_corrupt, false) = false;
-      get diagnostics v_attached = row_count;
-      if v_attached <> cardinality(v_file_ids) then
-        raise exception 'FILE_NOT_AVAILABLE' using errcode = '22023';
-      end if;
-    end if;
-
-    v_subtotal := v_subtotal + coalesce(v_line, 0);
-    v_any_quote := v_any_quote or v_needs;
-  end loop;
-
-  update public.orders
-     set subtotal_iqd = v_subtotal,
-         total_iqd = v_subtotal + delivery_fee_iqd,
-         needs_quote = v_any_quote,
-         total_is_final = not v_any_quote
-   where id = v_order.id
-   returning * into v_order;
-
-  perform private.record_status(v_order.id, null, 'pending_review', null);
-
-  return jsonb_build_object('order_id', v_order.id, 'order_number', v_order.order_number,
-    'total_iqd', v_order.total_iqd, 'needs_quote', v_order.needs_quote,
-    'status', v_order.status, 'duplicate', false);
-end $$;
+  execute replace(d, o, n);
+end $do$;
 
 -- الطلب الجديد يُعلَّم «إلكتروني» حين تكون البوابة مفعّلة
 create or replace function public.place_order(p_payload jsonb)
@@ -1029,83 +674,42 @@ begin
     'total_is_final', v_order.total_is_final);
 end $$;
 
-create or replace function public.update_order_status(p_order_id uuid, p_to public.order_status, p_note text default null)
-returns public.orders language plpgsql security definer set search_path = '' as $$
+do $do$
 declare
-  v_order public.orders;
-  v_note text := private.clean_text(p_note, 500);
-  v_from public.order_status;
-begin
-  perform private.require_perm('orders');
-  select * into v_order from public.orders where id = p_order_id for update;
-  if not found then
-    raise exception 'ORDER_NOT_FOUND' using errcode = '22023';
-  end if;
-  v_from := v_order.status;
-  if not private.can_transition(v_order.status, p_to, v_order.fulfillment) then
-    raise exception 'INVALID_TRANSITION' using errcode = '22023',
-      detail = v_order.status::text || ' -> ' || p_to::text;
-  end if;
-  if p_to = 'confirmed' and not v_order.total_is_final then
+  d text := pg_get_functiondef('public.update_order_status(uuid, public.order_status, text)'::regprocedure);
+  o text := $o$  if p_to = 'confirmed' and not v_order.total_is_final then
+    raise exception 'QUOTE_REQUIRED' using errcode = '22023';
+  end if;$o$;
+  n text := $n$  if p_to = 'confirmed' and not v_order.total_is_final then
     raise exception 'QUOTE_REQUIRED' using errcode = '22023';
   end if;
   -- الدفع الإلكتروني: لا يبدأ التجهيز قبل استلام المبلغ
   if p_to in ('in_progress', 'ready_for_pickup', 'out_for_delivery', 'completed')
      and v_order.payment_method = 'online' and v_order.payment_status <> 'paid' then
     raise exception 'PAYMENT_REQUIRED' using errcode = '22023';
-  end if;
-  if p_to = 'cancelled' then
-    if v_note is null then
-      raise exception 'CANCEL_REASON_REQUIRED' using errcode = '22023';
-    end if;
-    perform private.restore_order_stock(v_order.id);
-    update public.orders set status = 'cancelled', cancel_reason = v_note,
-           cancelled_by = (select auth.uid()), cancelled_at = now()
-     where id = v_order.id returning * into v_order;
-    update public.quotes set status = 'superseded' where order_id = v_order.id and status = 'sent';
-  else
-    update public.orders set status = p_to,
-           completed_at = case when p_to = 'completed' then now() else completed_at end
-     where id = v_order.id returning * into v_order;
-  end if;
-  perform private.record_status(v_order.id, v_from, p_to, v_note);
-  perform private.log('status_change', 'orders', v_order.id::text,
-    jsonb_build_object('to', p_to, 'note', v_note));
-  return v_order;
-end $$;
-
-create or replace function public.cancel_my_order(p_order_id uuid, p_reason text)
-returns public.orders language plpgsql security definer set search_path = '' as $$
-declare
-  v_uid uuid := (select auth.uid());
-  v_order public.orders;
-  v_allowed public.order_status[];
-  v_reason text := private.clean_text(p_reason, 500);
-  v_from public.order_status;
+  end if;$n$;
 begin
-  if v_uid is null then
-    raise exception 'AUTH_REQUIRED' using errcode = '28000';
+  if position(o in d) = 0 then
+    raise exception 'migration: update_order_status payment rule — original text not found';
   end if;
-  if v_reason is null then
-    raise exception 'CANCEL_REASON_REQUIRED' using errcode = '22023';
-  end if;
-  select customer_cancellable_statuses into v_allowed from public.store_settings where id;
-  select * into v_order from public.orders where id = p_order_id and user_id = v_uid for update;
-  if not found then
-    raise exception 'ORDER_NOT_FOUND' using errcode = '22023';
-  end if;
-  if not (v_order.status = any (v_allowed)) or v_order.payment_status = 'paid' then
+  execute replace(d, o, n);
+end $do$;
+
+do $do$
+declare
+  d text := pg_get_functiondef('public.cancel_my_order(uuid, text)'::regprocedure);
+  o text := $o$  if not (v_order.status = any (v_allowed)) then
     raise exception 'CANNOT_CANCEL_NOW' using errcode = '22023';
+  end if;$o$;
+  n text := $n$  if not (v_order.status = any (v_allowed)) or v_order.payment_status = 'paid' then
+    raise exception 'CANNOT_CANCEL_NOW' using errcode = '22023';
+  end if;$n$;
+begin
+  if position(o in d) = 0 then
+    raise exception 'migration: cancel_my_order paid rule — original text not found';
   end if;
-  v_from := v_order.status;
-  perform private.restore_order_stock(v_order.id);
-  update public.orders set status = 'cancelled', cancel_reason = v_reason,
-         cancelled_by = v_uid, cancelled_at = now()
-   where id = v_order.id returning * into v_order;
-  update public.quotes set status = 'superseded' where order_id = v_order.id and status = 'sent';
-  perform private.record_status(v_order.id, v_from, 'cancelled', v_reason);
-  return v_order;
-end $$;
+  execute replace(d, o, n);
+end $do$;
 
 -- ---------------------------------------------------------------------
 -- 7) الصلاحيات
