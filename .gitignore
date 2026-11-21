@@ -1,0 +1,28 @@
+node_modules/
+.expo/
+.next/
+dist/
+build/
+ios/
+android/
+*.tsbuildinfo
+next-env.d.ts
+expo-env.d.ts
+
+# أسرار — لا تُرفع أبدًا
+.env
+.env.*
+!.env.example
+supabase/.temp/
+supabase/.branches/
+supabase/functions/.env
+
+# EAS / توقيع
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+credentials.json
+google-services.json
+GoogleService-Info.plist

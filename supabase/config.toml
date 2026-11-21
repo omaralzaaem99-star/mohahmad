@@ -1,0 +1,64 @@
+# إعداد Supabase المحلي (supabase start). يمكن دفع بعضه للمشروع المستضاف بـ supabase config push
+# — راجع التحذير عند أرقام الاختبار قبل أي دفع لمشروع الإنتاج.
+project_id = "retaj-office"
+
+[api]
+schemas = ["public"]
+max_rows = 1000
+
+[db]
+major_version = 17
+
+[auth]
+site_url = "http://localhost:3000/admin"
+additional_redirect_urls = []
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+
+# البريد + كلمة المرور للزبائن (يُشغَّل/يُوقف من اللوحة، والخادم يفرض ذلك بمشغّل مؤجل)
+# بلا رسالة تأكيد عند إنشاء الحساب؛ الموظفون يُنشئهم المدير (admin-staff) بعلامة retaj_staff
+[auth.email]
+enable_signup = true
+enable_confirmations = false
+
+# الزبائن: هاتف + رمز SMS، إنشاء الحساب تلقائيًا عند أول تحقق
+[auth.sms]
+enable_signup = true
+enable_confirmations = false
+template = "رمز التحقق الخاص بك في مكتب ريتاج هو: {{ .Code }}. لا تشاركه مع أي شخص."
+max_frequency = "60s"
+
+# مزود SMS محليًا: بيانات وهمية تكفي لأرقام الاختبار فقط. الحقيقية تُضبط في لوحة Supabase.
+# [auth.sms.twilio]
+# enabled = true
+# account_sid = "placeholder"
+# message_service_sid = "placeholder"
+# auth_token = "env(SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN)"
+
+# ⚠️ أرقام اختبار للتطوير المحلي فقط. لا تفعّلها في مشروع الإنتاج:
+# supabase config push ينسخها للمشروع المستضاف وأي شخص يعرفها يستطيع الدخول.
+# [auth.sms.test_otp]
+# 9647700000001 = "123456"
+
+[storage]
+file_size_limit = "50MiB"
+
+# الوظائف تتحقق من الجلسة/السر داخل الكود (يتوافق مع مفاتيح sb_publishable/sb_secret الجديدة)
+[functions.inspect-file]
+verify_jwt = false
+
+[functions.send-push]
+verify_jwt = false
+
+[functions.delete-account]
+verify_jwt = false
+
+[functions.admin-staff]
+verify_jwt = false
+
+# حسابات مشاهدة الجهات: الوظيفة تتحقق من جلسة المدير بنفسها
+[functions.admin-partners]
+verify_jwt = false
+
+[functions.cleanup-files]
+verify_jwt = false

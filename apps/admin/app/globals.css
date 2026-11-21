@@ -1,0 +1,165 @@
+@import 'tailwindcss';
+
+/* نظام «حبر الليل» — نفس هوية التطبيق: تيل وذهب شعار ريتاج على خلفية داكنة */
+@theme {
+  --color-ink: #14b09e;
+  --color-ink-hover: #22c4b0;
+  --color-ink-deep: #0c7a6e;
+  --color-on-ink: #04211d;
+  --color-ink-text: #eaf3f0;
+  --color-gold: #e6ba16;
+  --color-gold-hover: #f2ca33;
+  --color-gold-soft: #2c2610;
+  --color-gold-text: #e6ba16;
+  --color-on-gold: #1e1600;
+  --color-paper: #0a1716;
+  --color-sheet: #10211f;
+  --color-raised: #17302c;
+  --color-rule: #1e3632;
+  --color-rule-strong: #2c4d47;
+  --color-muted: #9bb5af;
+  --color-faint: #728f89;
+  --color-success: #4cc58a;
+  --color-success-soft: #10301f;
+  --color-danger: #f2776c;
+  --color-danger-soft: #3a1816;
+  --color-info: #74aaff;
+  --color-info-soft: #132540;
+  --color-progress-soft: #0e302c;
+
+  --font-sans: var(--font-tajawal), 'Segoe UI', Tahoma, sans-serif;
+  --font-display: var(--font-tajawal), 'Segoe UI', Tahoma, sans-serif;
+
+  --radius-sheet: 14px;
+  --radius-control: 12px;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-paper);
+    color: var(--color-ink-text);
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.75;
+  }
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-on-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  .ltr {
+    direction: ltr;
+    unicode-bidi: isolate;
+    display: inline-block;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* أساس الأزرار كـ utility حتى يمكن استخدامه مع @apply (Tailwind v4) */
+@utility btn {
+  @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-[var(--radius-control)] border-[1.5px] px-4 text-[14px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@layer components {
+  .sheet {
+    @apply rounded-[var(--radius-sheet)] border border-rule bg-sheet;
+  }
+  .field {
+    @apply w-full rounded-[var(--radius-control)] border-[1.5px] border-rule-strong bg-raised px-3 py-2 text-[15px] text-ink-text placeholder:text-faint focus:border-ink focus:outline-none;
+  }
+  .label {
+    @apply mb-1 block text-[13px] font-medium text-ink-text;
+  }
+  .btn-primary {
+    @apply btn border-ink bg-ink text-on-ink hover:border-ink-hover hover:bg-ink-hover;
+  }
+  .btn-accent {
+    @apply btn border-gold bg-gold text-on-gold hover:border-gold-hover hover:bg-gold-hover;
+  }
+  .btn-outline {
+    @apply btn border-rule-strong bg-transparent text-ink hover:bg-raised;
+  }
+  .btn-danger {
+    @apply btn border-danger bg-transparent text-danger hover:bg-danger-soft;
+  }
+  .btn-ghost {
+    @apply btn border-transparent bg-transparent text-ink hover:bg-raised;
+  }
+  .tbl {
+    @apply w-full text-[14px];
+  }
+  .tbl th {
+    @apply border-b border-rule px-3 py-2 text-start text-[12px] font-medium text-muted;
+  }
+  .tbl td {
+    @apply border-b border-rule px-3 py-2.5 align-middle;
+  }
+  .tbl tr:last-child td {
+    @apply border-b-0;
+  }
+  /* حافة تذكرة الطلب المثقّبة — امتداد لهوية التطبيق */
+  .perforation {
+    position: relative;
+    height: 18px;
+    background-image: linear-gradient(to left, var(--color-rule-strong) 50%, transparent 50%);
+    background-size: 12px 1.5px;
+    background-repeat: repeat-x;
+    background-position: center;
+    margin-inline: 9px;
+  }
+  .perforation::before,
+  .perforation::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--color-paper);
+    border: 1px solid var(--color-rule);
+  }
+  .perforation::before {
+    inset-inline-start: -19px;
+  }
+  .perforation::after {
+    inset-inline-end: -19px;
+  }
+  .stamp {
+    @apply inline-block rounded-lg border-2 px-3 py-0.5 font-display text-[14px] font-bold;
+    transform: rotate(-3deg);
+  }
+  @media print {
+    .no-print {
+      display: none !important;
+    }
+    html {
+      color-scheme: light;
+      --color-paper: #ffffff;
+      --color-sheet: #ffffff;
+      --color-raised: #f3f6f5;
+      --color-ink-text: #102826;
+      --color-muted: #4d6360;
+      --color-rule: #d5dfdc;
+      --color-rule-strong: #b6c7c3;
+      --color-ink: #0c7a6e;
+      --color-gold-text: #8a6512;
+      --color-gold-soft: #f6ecc9;
+      --color-progress-soft: #ddefec;
+    }
+  }
+}

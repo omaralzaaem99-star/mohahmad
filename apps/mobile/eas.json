@@ -1,0 +1,48 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "environment": "development",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://szyykxugtlickllljwdr.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_hpO-9_O4NZRURcH8iQA74g_zj3jelXB",
+        "EXPO_PUBLIC_OTP_LENGTH": "6",
+        "EXPO_PUBLIC_OTP_RESEND_SECONDS": "60"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "environment": "preview",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://szyykxugtlickllljwdr.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_hpO-9_O4NZRURcH8iQA74g_zj3jelXB",
+        "EXPO_PUBLIC_OTP_LENGTH": "6",
+        "EXPO_PUBLIC_OTP_RESEND_SECONDS": "60"
+      }
+    },
+    "production": {
+      "environment": "production",
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://szyykxugtlickllljwdr.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_hpO-9_O4NZRURcH8iQA74g_zj3jelXB",
+        "EXPO_PUBLIC_OTP_LENGTH": "6",
+        "EXPO_PUBLIC_OTP_RESEND_SECONDS": "60"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "retaj-office",
+  "private": true,
+  "description": "مكتب ريتاج — تطبيق Expo للزبائن ولوحة إدارة Next.js على Supabase",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "admin": "npm run dev --workspace @retaj/admin",
+    "admin:build": "npm run build --workspace @retaj/admin",
+    "mobile": "npm run start --workspace @retaj/mobile",
+    "mobile:fix-deps": "cd apps/mobile && npx expo install --fix",
+    "test": "npm run test --workspace @retaj/shared && node --import tsx --test supabase/functions/_shared/inspect.test.ts",
+    "test:db:local": "bash supabase/tests/run_local.sh",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "db:push": "npx supabase db push",
+    "functions:deploy": "npx supabase functions deploy inspect-file send-push delete-account admin-staff cleanup-files"
+  },
+  "devDependencies": {
+    "pdf-lib": "^1.17.1",
+    "supabase": "^2.40.0",
+    "tsx": "^4.20.0"
+  }
+}
