@@ -28,6 +28,12 @@ export function publicImageUrl(path: string | null | undefined): string | null {
   return supabase.storage.from('catalog').getPublicUrl(path).data.publicUrl;
 }
 
+/** رابط عام لنماذج «حكايتي» (حاوية story-samples العامة: صور وPDF وفيديو) */
+export function storySampleUrl(path: string | null | undefined): string | null {
+  if (!path) return null;
+  return supabase.storage.from('story-samples').getPublicUrl(path).data.publicUrl;
+}
+
 /** رابط موقّع لملف معاينة «حكايتي» (يظهر لصاحب الطلب بعد إرسال المعاينة فقط) */
 export async function signedStoryPreviewUrl(path: string, seconds = 300): Promise<string> {
   const { data, error } = await supabase.storage.from('story-previews').createSignedUrl(path, seconds);

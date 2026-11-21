@@ -1,16 +1,18 @@
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
+import * as WebBrowser from 'expo-web-browser';
 import { Ionicons } from '@expo/vector-icons';
-import { formatIQD, type StoryPackage, type StorySample } from '@retaj/shared';
+import { formatIQD, storySampleKindLabel, type StoryPackage, type StorySample } from '@retaj/shared';
 import { Screen } from '@/components/Screen';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { FilePreviewModal } from '@/components/FilePreview';
 import { Notice } from '@/components/Misc';
 import { EmptyState, ErrorState, Loading } from '@/components/States';
 import { useStoryPage } from '@/lib/api';
-import { publicImageUrl } from '@/lib/supabase';
+import { publicImageUrl, storySampleUrl } from '@/lib/supabase';
 import { useColors } from '@/theme/theme';
 import { fonts, paperShadow, radius, space } from '@/theme/tokens';
 
@@ -35,6 +37,16 @@ export default function StoryLanding() {
   const main = page.packages.find((p) => p.is_featured) ?? page.packages[0]!;
   const start = (pkg: StoryPackage) => router.push({ pathname: '/hikayati/create', params: { pkg: pkg.id } });
   const cover = publicImageUrl(s.cover_path);
+  // الفيديو يُشغَّل في المتصفح داخل التطبيق؛ الصور وPDF في العارض
+  const openSample = (sm: StorySample) => {
+    const url = storySampleUrl(sm.image_path);
+    if (!url) return;
+    if (sm.kind === 'video') WebBrowser.openBrowserAsync(url, { showTitle: false, enableBarCollapsing: true }).catch(() => undefined);
+    else setViewing(sm);
+  };
+  const promoPkg = s.promo_package_id ? page.packages.find((p) => p.id === s.promo_package_id) : undefined;
+  const showPromo = s.promo_enabled && !!s.promo_title && !!s.promo_body;
+  const promoImage = storySampleUrl(s.promo_image_path);
 
   return (
     <Screen
@@ -73,17 +85,37 @@ export default function StoryLanding() {
 
       {s.intro ? <AppText variant="body">{s.intro}</AppText> : null}
 
+      {showPromo ? (
+        <View style={[styles.promo, { backgroundColor: c.accentSoft, borderColor: c.accentFill }]}>
+          {promoImage ? (
+            <Image source={{ uri: promoImage }} style={styles.promoImage} contentFit="cover" accessibilityIgnoresInvertColors />
+          ) : null}
+          <View style={{ padding: space.lg, gap: space.sm }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+              <View style={[styles.promoIcon, { backgroundColor: c.accentFill }]}>
+                <Ionicons name="musical-notes" size={20} color={c.onAccent} />
+              </View>
+              <AppText variant="title" style={{ flex: 1 }}>{s.promo_title}</AppText>
+            </View>
+            <AppText variant="body">{s.promo_body}</AppText>
+            {promoPkg ? (
+              <Button
+                title={`اطلب ${promoPkg.name} — ${formatIQD(promoPkg.price_iqd)}`}
+                variant="accent"
+                size="md"
+                onPress={() => start(promoPkg)}
+              />
+            ) : null}
+          </View>
+        </View>
+      ) : null}
+
       {page.samples.length ? (
         <View style={{ gap: space.sm }}>
           <AppText variant="heading">نماذج من قصصنا</AppText>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.lg }} contentContainerStyle={{ gap: space.md, paddingHorizontal: space.lg, paddingBottom: 6 }}>
             {page.samples.map((sm) => (
-              <Pressable key={sm.id} onPress={() => setViewing(sm)} accessibilityRole="imagebutton" accessibilityLabel={sm.caption ?? 'صورة من قصة'} style={{ width: 148, gap: 6 }}>
-                <View style={[styles.sample, paperShadow, { backgroundColor: c.sheet }]}>
-                  <Image source={{ uri: publicImageUrl(sm.image_path)! }} style={StyleSheet.absoluteFill} contentFit="cover" />
-                </View>
-                {sm.caption ? <AppText variant="caption" tone="muted" numberOfLines={2}>{sm.caption}</AppText> : null}
-              </Pressable>
+              <SampleCard key={sm.id} sample={sm} onPress={() => openSample(sm)} />
             ))}
           </ScrollView>
         </View>
@@ -112,7 +144,14 @@ export default function StoryLanding() {
       <View style={{ gap: space.md }}>
         <AppText variant="heading">{page.packages.length > 1 ? 'الباكيجات' : 'السعر'}</AppText>
         {page.packages.map((p) => (
-          <PackageCard key={p.id} pkg={p} highlight={p.id === main.id} onChoose={() => start(p)} />
+          <PackageCard
+            key={p.id}
+            pkg={p}
+            highlight={p.id === main.id}
+            samples={page.samples.filter((sm) => sm.package_id === p.id)}
+            onOpen={openSample}
+            onChoose={() => start(p)}
+          />
         ))}
         {s.production_note ? <Notice icon="time-outline">{s.production_note}</Notice> : null}
       </View>
@@ -135,17 +174,30 @@ export default function StoryLanding() {
         </View>
       ) : null}
 
-      <Modal visible={!!viewing} transparent animationType="fade" onRequestClose={() => setViewing(null)}>
-        <Pressable style={styles.viewer} onPress={() => setViewing(null)} accessibilityRole="button" accessibilityLabel="إغلاق">
-          {viewing ? <Image source={{ uri: publicImageUrl(viewing.image_path)! }} style={{ width: '100%', height: '78%' }} contentFit="contain" /> : null}
-          {viewing?.caption ? <AppText variant="body" color="#FFFFFF" align="center" style={{ paddingHorizontal: space.xl }}>{viewing.caption}</AppText> : null}
-        </Pressable>
-      </Modal>
+      <FilePreviewModal
+        visible={!!viewing}
+        uri={viewing ? storySampleUrl(viewing.image_path) : null}
+        mime={viewing?.kind === 'pdf' ? 'application/pdf' : 'image/jpeg'}
+        name={viewing ? viewing.label ?? viewing.caption ?? 'نموذج' : ''}
+        onClose={() => setViewing(null)}
+      />
     </Screen>
   );
 }
 
-function PackageCard({ pkg, highlight, onChoose }: { pkg: StoryPackage; highlight: boolean; onChoose: () => void }) {
+function PackageCard({
+  pkg,
+  highlight,
+  samples,
+  onOpen,
+  onChoose,
+}: {
+  pkg: StoryPackage;
+  highlight: boolean;
+  samples: StorySample[];
+  onOpen: (sm: StorySample) => void;
+  onChoose: () => void;
+}) {
   const c = useColors();
   return (
     <View style={[styles.pkg, paperShadow, { backgroundColor: c.sheet, borderColor: highlight ? c.accentFill : c.rule }]}>
@@ -164,8 +216,62 @@ function PackageCard({ pkg, highlight, onChoose }: { pkg: StoryPackage; highligh
           <AppText variant="body" style={{ flex: 1 }}>{f}</AppText>
         </View>
       ))}
+      {samples.length ? (
+        <View style={{ gap: 6, marginTop: space.xs }}>
+          <AppText variant="label" tone="muted">شاهد نماذج من هذا الباكيج</AppText>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+            {samples.map((sm) => (
+              <Pressable
+                key={sm.id}
+                onPress={() => onOpen(sm)}
+                accessibilityRole="button"
+                accessibilityLabel={`${sm.kind === 'video' ? 'تشغيل' : 'فتح'} ${sm.label ?? storySampleKindLabel[sm.kind]}`}
+                style={({ pressed }) => [styles.chip, { borderColor: c.ruleStrong, backgroundColor: pressed ? c.raised : c.sheet }]}
+              >
+                <Ionicons name={sm.kind === 'video' ? 'play-circle' : sm.kind === 'pdf' ? 'document-text-outline' : 'image-outline'} size={16} color={c.primary} />
+                <AppText variant="label" tone="primary">{sm.label ?? storySampleKindLabel[sm.kind]}</AppText>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      ) : null}
       <Button title="اختر هذا الباكيج" variant={highlight ? 'primary' : 'outline'} size="md" onPress={onChoose} />
     </View>
+  );
+}
+
+/** بطاقة نموذج عمودية (3:4): صورة، أو غلاف PDF/فيديو، أو رمز النوع */
+function SampleCard({ sample: sm, onPress }: { sample: StorySample; onPress: () => void }) {
+  const c = useColors();
+  const thumb = sm.kind === 'image' ? storySampleUrl(sm.image_path) : storySampleUrl(sm.cover_path);
+  const title = sm.label ?? sm.caption;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${sm.kind === 'video' ? 'تشغيل' : 'فتح'} ${title ?? storySampleKindLabel[sm.kind]}`}
+      style={{ width: 148, gap: 6 }}
+    >
+      <View style={[styles.sample, paperShadow, { backgroundColor: sm.kind === 'image' ? c.sheet : c.primaryDeep }]}>
+        {thumb ? (
+          <Image source={{ uri: thumb }} style={StyleSheet.absoluteFill} contentFit="cover" />
+        ) : (
+          <View style={styles.sampleBlank}>
+            <Ionicons name={sm.kind === 'video' ? 'musical-notes' : 'book'} size={34} color={c.accentFill} />
+          </View>
+        )}
+        {sm.kind !== 'image' ? (
+          <View style={[styles.kindBadge, { backgroundColor: sm.kind === 'video' ? c.accentFill : 'rgba(255,255,255,0.92)' }]}>
+            <Ionicons name={sm.kind === 'video' ? 'play' : 'document-text'} size={12} color={sm.kind === 'video' ? c.onAccent : c.primary} />
+            <AppText variant="caption" color={sm.kind === 'video' ? c.onAccent : c.primary} style={{ fontSize: 11, lineHeight: 16 }}>
+              {storySampleKindLabel[sm.kind]}
+            </AppText>
+          </View>
+        ) : null}
+      </View>
+      {title ? <AppText variant="label" numberOfLines={1}>{title}</AppText> : null}
+      {sm.label && sm.caption ? <AppText variant="caption" tone="muted" numberOfLines={2}>{sm.caption}</AppText> : null}
+    </Pressable>
   );
 }
 
@@ -193,5 +299,10 @@ const styles = StyleSheet.create({
   stepNo: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   faqRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 52 },
   pkg: { borderRadius: radius.sheet, borderWidth: 2, padding: space.lg, gap: space.sm },
-  viewer: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', alignItems: 'center', justifyContent: 'center', gap: space.lg },
+  sampleBlank: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  kindBadge: { position: 'absolute', bottom: 8, start: 8, flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, minHeight: 36 },
+  promo: { borderRadius: radius.sheet, borderWidth: 2, overflow: 'hidden' },
+  promoImage: { width: '100%', aspectRatio: 16 / 9 },
+  promoIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
 });

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
+import * as WebBrowser from 'expo-web-browser';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { STORY_LIMITS, formatDateTime, storyLabels, toArabicError, type StoryPreviewFile, type StoryRequest } from '@retaj/shared';
@@ -56,7 +57,10 @@ export function StoryOrder({ request: r, closed }: { request: Req; closed: boole
 
   const openFile = async (f: StoryPreviewFile) => {
     try {
-      setOpen({ uri: await signedStoryPreviewUrl(f.path), file: f });
+      const uri = await signedStoryPreviewUrl(f.path, f.mime_type === 'video/mp4' ? 1800 : 300);
+      // فيديو الأغنية يُشغَّل في المتصفح داخل التطبيق؛ الصور وPDF في العارض
+      if (f.mime_type === 'video/mp4') await WebBrowser.openBrowserAsync(uri, { showTitle: false, enableBarCollapsing: true });
+      else setOpen({ uri, file: f });
     } catch (e) {
       setError(toArabicError(e, 'تعذر فتح الملف.'));
     }
@@ -77,13 +81,13 @@ export function StoryOrder({ request: r, closed }: { request: Req; closed: boole
 
       {/* الحالة */}
       {status === 'none' ? (
-        <Notice icon="color-palette-outline">نكتب قصة {r.child_name} ونرسمها الآن. ستصلك هنا معاينة الصفحات قبل الطباعة.</Notice>
+        <Notice icon="color-palette-outline">نكتب قصة {r.child_name} ونرسمها الآن. ستصلك هنا معاينة الملفات قبل الطباعة.</Notice>
       ) : status === 'changes_requested' ? (
         <Notice tone="attention" icon="create-outline">{`أرسلت طلب تعديل: ${r.customer_response_note ?? ''}\nنعدّل القصة ونرسل لك معاينة جديدة.`}</Notice>
       ) : status === 'approved' ? (
         <Notice icon="checkmark-circle-outline">وافقت على المعاينة. نطبع القصة ونجهزها للتسليم.</Notice>
       ) : (
-        <Notice tone="attention" icon="eye-outline">معاينة القصة جاهزة. شاهد الصفحات ثم وافق أو اطلب تعديلًا — لا نطبع قبل موافقتك.</Notice>
+        <Notice tone="attention" icon="eye-outline">معاينة القصة جاهزة. شاهد الملفات ثم وافق أو اطلب تعديلًا — لا نطبع قبل موافقتك.</Notice>
       )}
 
       {status !== 'none' && files.length ? (
@@ -91,6 +95,8 @@ export function StoryOrder({ request: r, closed }: { request: Req; closed: boole
           <AppText variant="bodyStrong">{`المعاينة${r.preview_round > 1 ? ` (النسخة ${r.preview_round})` : ''}`}</AppText>
           {r.preview_note ? <AppText variant="caption" tone="muted">ملاحظة المكتب: {r.preview_note}</AppText> : null}
           {images.length ? (
+            <>
+            {images[0]?.label ? <AppText variant="label" tone="muted">{images[0].label}</AppText> : null}
             <View style={styles.grid}>
               {images.map((f, i) => {
                 const uri = thumbs.data?.[f.id];
@@ -101,13 +107,29 @@ export function StoryOrder({ request: r, closed }: { request: Req; closed: boole
                 );
               })}
             </View>
+            </>
           ) : null}
-          {files.filter((f) => !f.mime_type.startsWith('image/')).map((f) => (
-            <Pressable key={f.id} onPress={() => openFile(f)} accessibilityRole="button" style={styles.fileRow}>
-              <Ionicons name="document-text-outline" size={18} color={c.primary} />
-              <AppText variant="label" tone="primary" numberOfLines={1} style={{ flex: 1 }}>{f.name}</AppText>
-            </Pressable>
-          ))}
+          {files.filter((f) => !f.mime_type.startsWith('image/')).map((f) => {
+            const video = f.mime_type === 'video/mp4';
+            return (
+              <Pressable
+                key={f.id}
+                onPress={() => openFile(f)}
+                accessibilityRole="button"
+                accessibilityLabel={`${video ? 'تشغيل' : 'فتح'} ${f.label ?? f.name}`}
+                style={[styles.fileCard, { backgroundColor: c.raised }]}
+              >
+                <View style={[styles.fileIcon, { backgroundColor: video ? c.accentFill : c.primarySoft }]}>
+                  <Ionicons name={video ? 'play' : 'document-text-outline'} size={20} color={video ? c.onAccent : c.primary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <AppText variant="bodyStrong" numberOfLines={1}>{f.label ?? (video ? 'فيديو' : 'ملف PDF')}</AppText>
+                  <AppText variant="caption" tone="muted" numberOfLines={1}>{video ? 'اضغط للتشغيل' : 'اضغط لتصفّح الصفحات'}</AppText>
+                </View>
+                <Ionicons name="chevron-back" size={16} color={c.faint} />
+              </Pressable>
+            );
+          })}
           {r.preview_sent_at ? <AppText variant="caption" tone="faint">أُرسلت {formatDateTime(r.preview_sent_at)}</AppText> : null}
         </View>
       ) : null}
@@ -170,4 +192,6 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   page: { width: 96, height: 128, borderRadius: 10, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   fileRow: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40 },
+  fileCard: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: 12, minHeight: 56 },
+  fileIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
 });
