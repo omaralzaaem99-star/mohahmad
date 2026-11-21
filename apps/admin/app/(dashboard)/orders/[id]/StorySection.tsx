@@ -1,7 +1,7 @@
 import { formatBytes, formatDateTime, storyLabels, type OrderStatus, type StoryPreviewFile, type StoryRequest } from '@retaj/shared';
 import { ActionForm, Submit } from '@/components/forms';
 import { Notice, Pill, Section } from '@/components/ui';
-import { deleteStoryPreviewFile, sendStoryPreview } from '../../hikayati/actions';
+import { deleteStoryPreviewFile, labelStoryPreviewFile, sendStoryPreview } from '../../hikayati/actions';
 import { StoryPreviewUploader } from './StoryPreviewUploader';
 
 type Req = StoryRequest & { story_preview_files: StoryPreviewFile[] };
@@ -62,12 +62,21 @@ export function StorySection({ r, orderId, orderStatus }: { r: Req; orderId: str
         ) : null}
 
         <div className="space-y-3 border-t border-rule pt-4">
-          <p className="font-semibold">المعاينة {r.preview_round ? `(أُرسلت ${r.preview_round} ${r.preview_round === 1 ? 'مرة' : 'مرات'})` : ''}</p>
+          <p className="font-semibold">ملفات المعاينة للزبون {r.preview_round ? `(أُرسلت ${r.preview_round} ${r.preview_round === 1 ? 'مرة' : 'مرات'})` : ''}</p>
           {files.length ? (
             <ul className="flex flex-wrap gap-2">
               {files.map((f) => (
-                <li key={f.id} className="flex items-center gap-2 rounded-lg border border-rule bg-paper px-3 py-1.5 text-[13px]">
-                  <span className="max-w-48 truncate">{f.name}</span>
+                <li key={f.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-rule bg-paper px-3 py-1.5 text-[13px]">
+                  {f.mime_type === 'video/mp4' ? <Pill tone="info">فيديو</Pill> : f.mime_type === 'application/pdf' ? <Pill>PDF</Pill> : null}
+                  {!closed ? (
+                    <ActionForm action={labelStoryPreviewFile} className="flex items-center gap-1">
+                      <input type="hidden" name="id" value={f.id} />
+                      <input type="hidden" name="order_id" value={orderId} />
+                      <input name="label" list="story-preview-labels" defaultValue={f.label ?? ''} maxLength={60} placeholder="العنوان" className="field h-8 w-36 py-0 text-[13px]" aria-label={`عنوان ${f.name}`} />
+                      <button type="submit" className="text-ink hover:underline">حفظ</button>
+                    </ActionForm>
+                  ) : f.label ? <span className="font-semibold">{f.label}</span> : null}
+                  <span className="max-w-48 truncate text-muted">{f.name}</span>
                   <span className="text-faint">{formatBytes(f.size_bytes)}</span>
                   <a href={`/admin/story-files/${f.id}`} target="_blank" rel="noreferrer" className="text-ink hover:underline">فتح</a>
                   {!closed ? (
@@ -81,7 +90,7 @@ export function StorySection({ r, orderId, orderStatus }: { r: Req; orderId: str
               ))}
             </ul>
           ) : (
-            <p className="text-[13px] text-faint">لم تُرفع ملفات بعد. اكتب القصة وارسمها، ثم ارفع الصفحات أو ملف PDF هنا.</p>
+            <p className="text-[13px] text-faint">لم تُرفع ملفات بعد. ارفع كتاب القصة (PDF أو صور)، وما يشمله الباكيج: كتاب الألعاب، الستيكرات، فيديو الأغنية.</p>
           )}
           {closed ? (
             <p className="text-[13px] text-faint">الطلب مغلق؛ لا يمكن تعديل المعاينة.</p>

@@ -51,6 +51,31 @@ export async function saveStorySettings(_: ActionState, fd: FormData): Promise<A
   });
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** الفقرة التسويقية (مثل باكيج الأغنية على فلاش ميموري) وزرها يفتح باكيجًا محددًا */
+export async function saveStoryPromo(_: ActionState, fd: FormData): Promise<ActionState> {
+  return run(async () => {
+    const access = await assertPerm('content');
+    const enabled = bool(fd, 'promo_enabled');
+    const title = len(strOrNull(fd, 'promo_title'), 60, 'عنوان الفقرة');
+    const body = len(strOrNull(fd, 'promo_body'), 600, 'نص الفقرة');
+    const image = strOrNull(fd, 'promo_image_path');
+    const pkg = strOrNull(fd, 'promo_package_id');
+    if (enabled && (!title || !body)) throw new ActionError('لإظهار الفقرة اكتب العنوان والنص.');
+    if (image && !/^promo\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(image)) throw new ActionError('صورة الفقرة غير صحيحة. ارفعها من جديد.');
+    if (pkg && !UUID.test(pkg)) throw new ActionError('اختر الباكيج من القائمة.');
+    const supabase = await createClient();
+    const res = check(await supabase.from('story_settings').update({
+      promo_enabled: enabled, promo_title: title, promo_body: body, promo_image_path: image, promo_package_id: pkg,
+      updated_by: access.user_id,
+    }).eq('id', true).select('promo_enabled'));
+    if (!res?.length) throw new ActionError('لم يُحفظ شيء. تأكد من صلاحية «المحتوى».');
+    revalidatePath('/hikayati/content');
+    return enabled ? 'حُفظت الفقرة وهي ظاهرة في صفحة حكايتي.' : 'حُفظت الفقرة (مخفية).';
+  });
+}
+
 export async function saveStoryPackage(_: ActionState, fd: FormData): Promise<ActionState> {
   return run(async () => {
     await assertPerm('content');
@@ -89,20 +114,39 @@ export async function deleteStoryPackage(_: ActionState, fd: FormData): Promise<
   });
 }
 
+const SAMPLE_KIND: Record<string, 'image' | 'pdf' | 'video'> = { jpg: 'image', png: 'image', webp: 'image', pdf: 'pdf', mp4: 'video' };
+
+function samplePackage(fd: FormData) {
+  const pkg = strOrNull(fd, 'package_id');
+  if (pkg && !UUID.test(pkg)) throw new ActionError('اختر الباكيج من القائمة.');
+  return pkg;
+}
+
+/** نموذج جديد: صورة أو PDF أو فيديو، عام أو لباكيج محدد */
 export async function addStorySample(_: ActionState, fd: FormData): Promise<ActionState> {
   return run(async () => {
     await assertPerm('content');
     const path = str(fd, 'image_path');
-    if (!path) throw new ActionError('ارفع الصورة أولًا.');
-    if (!path.startsWith('hikayati/')) throw new ActionError('الصورة غير صحيحة. ارفعها من جديد.');
+    if (!path) throw new ActionError('ارفع الملف أولًا.');
+    const m = path.match(/^samples\/[0-9a-f-]{36}\.(jpg|png|webp|pdf|mp4)$/);
+    if (!m) throw new ActionError('الملف غير صحيح. ارفعه من جديد.');
+    const kind = SAMPLE_KIND[m[1]];
+    const cover = strOrNull(fd, 'cover_path');
+    if (cover && !/^covers\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(cover)) throw new ActionError('صورة الغلاف غير صحيحة. ارفعها من جديد.');
+    const size = num(fd, 'image_path_size');
     const supabase = await createClient();
     check(await supabase.from('story_samples').insert({
       image_path: path,
+      kind,
+      label: len(strOrNull(fd, 'label'), 60, 'العنوان'),
       caption: len(strOrNull(fd, 'caption'), 120, 'الوصف'),
+      package_id: samplePackage(fd),
+      cover_path: kind === 'image' ? null : cover,
+      size_bytes: size && size > 0 ? size : null,
       sort: num(fd, 'sort') ?? 0,
     }));
     revalidatePath('/hikayati/content');
-    return 'أُضيفت الصورة إلى النماذج.';
+    return kind === 'image' ? 'أُضيفت الصورة إلى النماذج.' : kind === 'pdf' ? 'أُضيف ملف PDF إلى النماذج.' : 'أُضيف الفيديو إلى النماذج.';
   });
 }
 
@@ -111,7 +155,9 @@ export async function updateStorySample(_: ActionState, fd: FormData): Promise<A
     await assertPerm('content');
     const supabase = await createClient();
     check(await supabase.from('story_samples').update({
+      label: len(strOrNull(fd, 'label'), 60, 'العنوان'),
       caption: len(strOrNull(fd, 'caption'), 120, 'الوصف'),
+      package_id: samplePackage(fd),
       sort: num(fd, 'sort') ?? 0,
       is_visible: bool(fd, 'is_visible'),
     }).eq('id', str(fd, 'id')));
@@ -124,11 +170,12 @@ export async function deleteStorySample(_: ActionState, fd: FormData): Promise<A
   return run(async () => {
     await assertPerm('content');
     const supabase = await createClient();
-    const rows = check(await supabase.from('story_samples').delete().eq('id', str(fd, 'id')).select('image_path')) as { image_path: string }[] | null;
-    const paths = (rows ?? []).map((r) => r.image_path);
-    if (paths.length) await supabase.storage.from('catalog').remove(paths).catch(() => undefined);
+    const rows = check(await supabase.from('story_samples').delete().eq('id', str(fd, 'id')).select('image_path, cover_path')) as
+      { image_path: string; cover_path: string | null }[] | null;
+    const paths = (rows ?? []).flatMap((r) => [r.image_path, r.cover_path]).filter((p): p is string => !!p);
+    if (paths.length) await supabase.storage.from('story-samples').remove(paths).catch(() => undefined);
     revalidatePath('/hikayati/content');
-    return 'حُذفت الصورة.';
+    return 'حُذف النموذج.';
   });
 }
 
@@ -137,7 +184,7 @@ export async function deleteStorySample(_: ActionState, fd: FormData): Promise<A
 // ---------------------------------------------------------------------
 
 /** يُستدعى من المتصفح بعد رفع الملف لحاوية story-previews */
-export async function addStoryPreviewFile(input: { requestId: string; orderId: string; path: string; name: string; mime: string; size: number }): Promise<ActionState> {
+export async function addStoryPreviewFile(input: { requestId: string; orderId: string; path: string; name: string; mime: string; size: number; label?: string | null }): Promise<ActionState> {
   return run(async () => {
     await assertPerm('orders');
     const supabase = await createClient();
@@ -147,6 +194,7 @@ export async function addStoryPreviewFile(input: { requestId: string; orderId: s
       p_name: input.name.slice(0, 200),
       p_mime: input.mime,
       p_size: input.size,
+      p_label: input.label?.trim().slice(0, 60) || null,
     });
     if (error) {
       await supabase.storage.from('story-previews').remove([input.path]).catch(() => undefined);
@@ -166,6 +214,17 @@ export async function deleteStoryPreviewFile(_: ActionState, fd: FormData): Prom
     if (typeof path === 'string') await supabase.storage.from('story-previews').remove([path]).catch(() => undefined);
     revalidatePath(`/orders/${str(fd, 'order_id')}`);
     return 'حُذف الملف.';
+  });
+}
+
+export async function labelStoryPreviewFile(_: ActionState, fd: FormData): Promise<ActionState> {
+  return run(async () => {
+    await assertPerm('orders');
+    const supabase = await createClient();
+    const { error } = await supabase.rpc('story_label_preview_file', { p_id: str(fd, 'id'), p_label: len(strOrNull(fd, 'label'), 60, 'العنوان') });
+    if (error) throw error;
+    revalidatePath(`/orders/${str(fd, 'order_id')}`);
+    return 'حُفظ العنوان.';
   });
 }
 

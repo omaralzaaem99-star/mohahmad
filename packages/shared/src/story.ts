@@ -140,6 +140,12 @@ export interface StorySettings {
   steps: { title: string; body: string }[];
   faq: { q: string; a: string }[];
   production_note: string | null;
+  /** الفقرة التسويقية (مثل باكيج الأغنية على فلاش ميموري) */
+  promo_enabled: boolean;
+  promo_title: string | null;
+  promo_body: string | null;
+  promo_image_path: string | null;
+  promo_package_id: string | null;
   updated_at: string;
 }
 
@@ -154,13 +160,27 @@ export interface StoryPackage {
   sort: number;
 }
 
+export type StorySampleKind = 'image' | 'pdf' | 'video';
+
+/** نموذج من قصص سابقة: صورة أو PDF أو فيديو في حاوية story-samples العامة */
 export interface StorySample {
   id: string;
+  /** مسار الملف في الحاوية (الاسم تاريخي: قد يكون PDF أو فيديو) */
   image_path: string;
+  kind: StorySampleKind;
+  label: string | null;
   caption: string | null;
+  package_id: string | null;
+  cover_path: string | null;
+  size_bytes: number | null;
   sort: number;
   is_visible: boolean;
 }
+
+/** عناوين مقترحة لملفات الباكيج (النماذج وملفات الطلب) — يمكن كتابة غيرها */
+export const STORY_FILE_LABELS = ['كتاب القصة', 'كتاب الألعاب', 'الستيكرات', 'فيديو الأغنية', 'الغلاف'] as const;
+
+export const storySampleKindLabel: Record<StorySampleKind, string> = { image: 'صورة', pdf: 'PDF', video: 'فيديو' };
 
 export interface StoryRequest {
   id: string;
@@ -201,6 +221,7 @@ export interface StoryPreviewFile {
   name: string;
   mime_type: string;
   size_bytes: number;
+  label: string | null;
   sort: number;
   created_at: string;
 }
