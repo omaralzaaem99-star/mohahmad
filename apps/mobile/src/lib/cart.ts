@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { proPct, proUnitDiscount, type ExtraOption, type OrderItemPayload, type PricingMode, type PrintConfig, type ProItemRef, type ProTerms } from '@retaj/shared';
+import { proPct, proUnitDiscount, type ExtraOption, type OrderItemPayload, type PricingMode, type PrintConfig, type ProItemRef, type ProTerms, type StoryInput } from '@retaj/shared';
 import { uuid } from './uuid';
 
 export interface CartFile {
@@ -53,12 +53,27 @@ export type CartItem =
       fields?: Record<string, string>;
       files?: CartFile[];
       notes?: string;
+    }
+  | {
+      key: string;
+      kind: 'story';
+      packageId: string;
+      packageName: string;
+      name: string; // «حكايتي — قصة سارة»
+      price: number; // سعر الباكيج وقت الإضافة (الخادم يأخذ السعر من قاعدة البيانات)
+      story: StoryInput;
+      childPhotoId?: string | null;
+      companionPhotoId?: string | null;
+      files?: CartFile[]; // الصور المرفوعة (للحذف إن أزيلت من السلة)
+      quantity: 1;
+      notes?: string;
     };
 
 export type NewCartItem =
   | Omit<Extract<CartItem, { kind: 'product' }>, 'key'>
   | Omit<Extract<CartItem, { kind: 'print' }>, 'key'>
-  | Omit<Extract<CartItem, { kind: 'service' }>, 'key'>;
+  | Omit<Extract<CartItem, { kind: 'service' }>, 'key'>
+  | Omit<Extract<CartItem, { kind: 'story' }>, 'key'>;
 
 interface CartState {
   ownerId: string | null;
@@ -99,7 +114,7 @@ export const useCart = create<CartState>()(
         }),
       updateQty: (key, qty) =>
         set((s) => ({
-          items: s.items.map((i) => (i.key === key && i.kind !== 'print' ? { ...i, quantity: Math.max(1, Math.min(1000, qty)) } : i)),
+          items: s.items.map((i) => (i.key === key && i.kind !== 'print' && i.kind !== 'story' ? { ...i, quantity: Math.max(1, Math.min(1000, qty)) } : i)),
           pendingOrderKey: null,
         })),
       remove: (key) => set((s) => ({ items: s.items.filter((i) => i.key !== key), pendingOrderKey: null })),
@@ -128,6 +143,7 @@ function optSig(opts: ExtraOption[]) {
 
 export function itemUnitEstimate(i: CartItem): number | null {
   if (i.kind === 'print') return i.estimate;
+  if (i.kind === 'story') return i.price;
   if (i.pricingMode === 'quote' || i.basePrice == null) return null;
   const extras = i.kind === 'product' ? i.options.reduce((s, o) => s + o.price_iqd, 0) : i.options.reduce((s, o) => s + o.delta, 0);
   return i.basePrice + extras;
@@ -159,6 +175,8 @@ export function itemProRef(i: CartItem): ProItemRef {
 
 /** نسبة وخصم Pro لكل عنصر بنفس قاعدة الخادم (خصم الوحدة لأسفل × الكمية) — للعرض فقط */
 export function itemProEstimate(i: CartItem, terms: ProTerms | null) {
+  // «حكايتي» بسعر الباكيج الثابت، خارج خصم Pro (نفس قاعدة الخادم)
+  if (i.kind === 'story') return { pct: 0, discount: 0, reviewed: false };
   const pct = proPct(terms, itemProRef(i));
   const unit = itemUnitEstimate(i);
   const qty = i.kind === 'print' ? 1 : i.quantity;
@@ -196,6 +214,15 @@ export function toPayloadItems(items: CartItem[]): OrderItemPayload[] {
           option_ids: i.options.map((o) => o.id),
           fields: i.fields,
           file_ids: i.files?.map((f) => f.id),
+          notes: i.notes,
+        };
+      case 'story':
+        return {
+          kind: 'story',
+          package_id: i.packageId,
+          story: i.story,
+          child_photo_id: i.childPhotoId ?? null,
+          companion_photo_id: i.companionPhotoId ?? null,
           notes: i.notes,
         };
     }

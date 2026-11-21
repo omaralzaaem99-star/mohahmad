@@ -76,6 +76,18 @@ const RPC_MESSAGES: Record<string, string> = {
   GATEWAY_NOT_CONFIGURED: 'أكمل إعدادات البوابة أولًا: العنوان والمفتاح وسر التوقيع.',
   INVALID_SECRET_FORMAT: 'القيمة غير صحيحة. المفتاح يبدأ بـ spi_live_ أو spi_test_، وسر التوقيع يبدأ بـ whsec_.',
   INVALID_URL: 'العنوان غير صحيح. يجب أن يبدأ بـ https://',
+  STORY_UNAVAILABLE: 'قسم «حكايتي» لا يستقبل طلبات حاليًا.',
+  STORY_PACKAGE_UNAVAILABLE: 'الباكيج المختار لم يعد متاحًا. اختر باكيجًا آخر.',
+  STORY_CHILD_NAME_REQUIRED: 'اكتب اسم الطفل.',
+  STORY_WORLD_REQUIRED: 'اكتب وصف عالم المغامرة الذي تريده.',
+  STORY_COMPANION_NAME_REQUIRED: 'اكتب اسم المرافق من العائلة.',
+  STORY_PHOTO_REQUIRED: 'أرفق صورة الطفل حتى نرسمه بنفس ملابسها، أو اختر «ملابس تناسب القصة».',
+  STORY_INVALID: 'بعض اختيارات القصة غير صحيحة. راجع النموذج.',
+  STORY_ORDER_CLOSED: 'الطلب مكتمل أو ملغي، لا يمكن تعديل المعاينة.',
+  STORY_PREVIEW_EMPTY: 'ارفع ملف المعاينة أولًا.',
+  STORY_PREVIEW_NOT_PENDING: 'هذه المعاينة لم تعد بانتظار ردك. حدّث الصفحة.',
+  STORY_NOTE_REQUIRED: 'اكتب التعديل الذي تريده.',
+  TOO_MANY_FILES: 'وصلت للحد الأقصى من الملفات.',
 };
 
 const AUTH_MESSAGES: Record<string, string> = {

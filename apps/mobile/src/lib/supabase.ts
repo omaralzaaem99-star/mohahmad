@@ -28,6 +28,13 @@ export function publicImageUrl(path: string | null | undefined): string | null {
   return supabase.storage.from('catalog').getPublicUrl(path).data.publicUrl;
 }
 
+/** رابط موقّع لملف معاينة «حكايتي» (يظهر لصاحب الطلب بعد إرسال المعاينة فقط) */
+export async function signedStoryPreviewUrl(path: string, seconds = 300): Promise<string> {
+  const { data, error } = await supabase.storage.from('story-previews').createSignedUrl(path, seconds);
+  if (error || !data) throw error ?? new Error('SIGN_FAILED');
+  return data.signedUrl;
+}
+
 /** رابط موقّع قصير للملفات الخاصة — لا يُخزَّن ولا يُسجَّل */
 export async function signedFileUrl(path: string, seconds = 60): Promise<string> {
   const { data, error } = await supabase.storage.from('customer-files').createSignedUrl(path, seconds);

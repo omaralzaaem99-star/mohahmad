@@ -22,6 +22,11 @@ import type {
   Service,
   ServiceOption,
   StoreSettings,
+  StoryPackage,
+  StoryPreviewFile,
+  StoryRequest,
+  StorySample,
+  StorySettings,
 } from '@retaj/shared';
 import { supabase } from './supabase';
 import { useAuth } from './auth';
@@ -64,12 +69,35 @@ export const qk = {
   proOffer: ['proOffer'] as const,
   myPro: (uid?: string) => ['myPro', uid] as const,
   proPartners: (q: string) => ['proPartners', q] as const,
+  story: ['story'] as const,
 };
 
 export function useStoreSettings() {
   return useQuery({
     queryKey: qk.settings,
     queryFn: () => unwrap<StoreSettings>(supabase.from('store_settings').select('*').single()),
+    staleTime: 5 * 60_000,
+  });
+}
+
+export interface StoryPage {
+  settings: StorySettings;
+  packages: StoryPackage[];
+  samples: StorySample[];
+}
+
+/** «حكايتي»: محتوى الصفحة والباكيجات وصور النماذج (يحررها المكتب من اللوحة) */
+export function useStoryPage() {
+  return useQuery({
+    queryKey: qk.story,
+    queryFn: async (): Promise<StoryPage> => {
+      const [settings, packages, samples] = await Promise.all([
+        unwrap<StorySettings>(supabase.from('story_settings').select('*').single()),
+        unwrap<StoryPackage[]>(supabase.from('story_packages').select('*').eq('is_active', true).order('sort').order('price_iqd')),
+        unwrap<StorySample[]>(supabase.from('story_samples').select('*').eq('is_visible', true).order('sort').order('created_at')),
+      ]);
+      return { settings, packages, samples };
+    },
     staleTime: 5 * 60_000,
   });
 }
@@ -230,6 +258,7 @@ export type OrderDetail = Order & {
   order_files: OrderFile[];
   order_status_history: OrderStatusHistory[];
   quotes: (Quote & { quote_items: Quote['quote_items'] })[];
+  story_requests: (StoryRequest & { story_preview_files: StoryPreviewFile[] })[];
 };
 
 export function useOrder(id: string | undefined) {
@@ -241,7 +270,7 @@ export function useOrder(id: string | undefined) {
       unwrap<OrderDetail | null>(
         supabase
           .from('orders')
-          .select('*, order_items(*), order_files(*), order_status_history(*), quotes!quotes_order_id_fkey(*, quote_items(*))')
+          .select('*, order_items(*), order_files(*), order_status_history(*), quotes!quotes_order_id_fkey(*, quote_items(*)), story_requests(*, story_preview_files(*))')
           .eq('id', id!)
           .maybeSingle(),
       ),
@@ -256,6 +285,9 @@ export function useOrder(id: string | undefined) {
         qc.invalidateQueries({ queryKey: qk.order(id) }),
       )
       .on('postgres_changes', { event: '*', schema: 'public', table: 'quotes', filter: `order_id=eq.${id}` }, () =>
+        qc.invalidateQueries({ queryKey: qk.order(id) }),
+      )
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'story_requests', filter: `order_id=eq.${id}` }, () =>
         qc.invalidateQueries({ queryKey: qk.order(id) }),
       )
       .subscribe();

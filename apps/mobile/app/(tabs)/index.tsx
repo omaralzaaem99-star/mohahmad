@@ -13,7 +13,7 @@ import { CartButton, Logo } from '@/components/Misc';
 import { SectionTitle } from '@/components/Sheet';
 import { StatusStamp } from '@/components/Ticket';
 import { ErrorState, Loading } from '@/components/States';
-import { useBanners, useCategories, useFeaturedProducts, useMyOrders, useNotifications, useProPricing, useStoreSettings } from '@/lib/api';
+import { useBanners, useCategories, useFeaturedProducts, useMyOrders, useNotifications, useProPricing, useStoreSettings, useStoryPage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { officeStatus } from '@/lib/hours';
 import { openBanner, openCategory } from '@/lib/nav';
@@ -39,6 +39,7 @@ export default function Home() {
   const orders = useMyOrders();
   const notifications = useNotifications();
   const pro = useProPricing();
+  const story = useStoryPage();
   const [slide, setSlide] = useState(0);
   const unread = notifications.data?.filter((n) => !n.read_at).length ?? 0;
   const activeOrder = orders.data?.find((o) => !FINISHED.includes(o.status));
@@ -52,6 +53,7 @@ export default function Home() {
     banners.refetch();
     featured.refetch();
     orders.refetch();
+    story.refetch();
   };
 
   return (
@@ -111,6 +113,30 @@ export default function Home() {
 
       {/* الطباعة */}
       <PrinterHero onPress={() => router.push('/print')} />
+
+      {/* حكايتي: يظهر فقط عندما يفتحه المكتب */}
+      {story.data?.settings.is_open && story.data.packages.length ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={story.data.settings.title}
+          onPress={() => router.push('/hikayati')}
+          style={({ pressed }) => [styles.story, { backgroundColor: c.primaryDeep, opacity: pressed ? 0.92 : 1 }]}
+        >
+          <View style={[styles.storyIcon, { backgroundColor: c.accentFill }]}>
+            <Ionicons name="book" size={22} color={c.onAccent} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <AppText variant="heading" tone="inverse">{story.data.settings.title}</AppText>
+            <AppText variant="caption" color="rgba(255,255,255,0.86)" numberOfLines={2}>
+              {story.data.settings.tagline ?? 'قصة مطبوعة بطلها طفلك'}
+            </AppText>
+          </View>
+          <AppText variant="label" color={c.accentFill}>
+            {formatIQD(Math.min(...story.data.packages.map((p) => p.price_iqd)))}
+          </AppText>
+          <Ionicons name="chevron-back" size={18} color="rgba(255,255,255,0.7)" />
+        </Pressable>
+      ) : null}
 
       {/* الطلب الجاري */}
       {activeOrder ? (
@@ -297,5 +323,7 @@ const styles = StyleSheet.create({
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 5 },
   dot: { height: 6, borderRadius: 3 },
   pro: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.sheet },
+  story: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.sheet },
+  storyIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   proIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
 });

@@ -26,6 +26,7 @@ import { StatusTimeline } from '@/components/StatusTimeline';
 import { FilePreviewModal } from '@/components/FilePreview';
 import { Notice } from '@/components/Misc';
 import { PayNowCard } from '@/components/PayNow';
+import { StoryOrder } from '@/components/StoryOrder';
 import { EmptyState, ErrorState, Loading } from '@/components/States';
 import { qk, useMessages, useOrder, useStoreSettings } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -179,6 +180,11 @@ export default function OrderScreen() {
       {isOnline && o.payment_status === 'unpaid' && o.status !== 'cancelled' && !o.total_is_final ? (
         <Notice tone="info" icon="card-outline">تدفع إلكترونيًا بعد موافقتك على عرض السعر.</Notice>
       ) : null}
+
+      {/* «حكايتي»: المعاينة والموافقة قبل الطباعة */}
+      {(o.story_requests ?? []).map((r) => (
+        <StoryOrder key={r.id} request={r} closed={['cancelled', 'completed'].includes(o.status)} />
+      ))}
 
       {/* عرض السعر بانتظار الموافقة */}
       {pendingQuote ? (

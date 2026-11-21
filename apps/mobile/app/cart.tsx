@@ -2,7 +2,7 @@ import { Alert, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
-import { PRINT_LABELS, formatIQD } from '@retaj/shared';
+import { PRINT_LABELS, formatIQD, storyLabels } from '@retaj/shared';
 import { Screen } from '@/components/Screen';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
@@ -125,19 +125,23 @@ function CartRow({ item, terms, onRemove, onQty }: { item: CartItem; terms: ProT
     const cfg = item.config;
     details.push(`${cfg.paper_size}، ${PRINT_LABELS.color_mode[cfg.color_mode]}، ${PRINT_LABELS.sides[cfg.sides]}`);
     details.push(`${cfg.copies} نسخة${cfg.page_range ? `، الصفحات ${cfg.page_range}` : ''}${item.pageCount ? ` من ${item.pageCount}` : ''}`);
+  } else if (item.kind === 'story') {
+    details.push(item.packageName);
+    details.push(`${storyLabels.world(item.story.world, item.story.world_custom)}، ${storyLabels.lesson(item.story.lesson)}`);
+    details.push(item.childPhotoId ? 'مع صورة الطفل' : 'بدون صورة للطفل');
   } else {
     item.options.forEach((o) => details.push(`${o.group}: ${o.label}`));
     if (item.fields?.title) details.push(item.fields.title);
     if (item.fields?.due_date) details.push(`الموعد: ${item.fields.due_date}`);
   }
-  const files = item.kind === 'print' ? [{ id: item.fileId, name: item.fileName }] : (item.files ?? []);
+  const files = item.kind === 'print' ? [{ id: item.fileId, name: item.fileName }] : item.kind === 'story' ? [] : (item.files ?? []);
   const name = item.kind === 'print' ? 'طباعة ملف' : item.name;
 
   return (
     <Sheet style={{ gap: space.md }}>
       <View style={{ flexDirection: 'row', gap: space.md }}>
         <View style={{ width: 56, height: 56, borderRadius: 10, backgroundColor: c.raised, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-          {img ? <Image source={{ uri: img }} style={{ width: 56, height: 56 }} contentFit="cover" /> : <Ionicons name={item.kind === 'print' ? 'print-outline' : item.kind === 'service' ? 'construct-outline' : 'pricetag-outline'} size={24} color={c.primary} />}
+          {img ? <Image source={{ uri: img }} style={{ width: 56, height: 56 }} contentFit="cover" /> : <Ionicons name={item.kind === 'print' ? 'print-outline' : item.kind === 'service' ? 'construct-outline' : item.kind === 'story' ? 'book-outline' : 'pricetag-outline'} size={24} color={c.primary} />}
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <AppText variant="bodyStrong" numberOfLines={2}>
@@ -162,7 +166,7 @@ function CartRow({ item, terms, onRemove, onQty }: { item: CartItem; terms: ProT
         </Pressable>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        {item.kind !== 'print' ? <Stepper value={item.quantity} onChange={onQty} /> : <View />}
+        {item.kind !== 'print' && item.kind !== 'story' ? <Stepper value={item.quantity} onChange={onQty} /> : <View />}
         <View style={{ flex: 1 }} />
         <View style={{ alignItems: 'flex-end' }}>
           <AppText variant="number" tone={line == null ? 'accent' : 'primary'}>

@@ -3,6 +3,7 @@ import type { CountryCode } from 'libphonenumber-js';
 import { normalizePhone } from './phone';
 import { parsePageRange } from './pageRange';
 import { toAsciiDigits } from './digits';
+import { storyInputSchema } from './story';
 
 const msg = (message: string) => ({ message });
 
@@ -117,6 +118,14 @@ export const orderItemSchema = z.discriminatedUnion('kind', [
     option_ids: z.array(z.string().uuid()).max(10).optional(),
     fields: fieldsSchema.optional(),
     file_ids: z.array(z.string().uuid()).max(10).optional(),
+    notes: z.string().max(1000).optional(),
+  }),
+  z.object({
+    kind: z.literal('story'),
+    package_id: z.string().uuid(),
+    story: storyInputSchema,
+    child_photo_id: z.string().uuid().optional().nullable(),
+    companion_photo_id: z.string().uuid().optional().nullable(),
     notes: z.string().max(1000).optional(),
   }),
 ]);

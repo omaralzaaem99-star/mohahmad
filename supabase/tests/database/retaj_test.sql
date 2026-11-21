@@ -969,6 +969,138 @@ select tests.logout();
 update public.store_settings set email_login_enabled = false where id;
 
 -- ---------------------------------------------------------------------
+-- «حكايتي»: المحتوى، الطلب، الصور، المعاينة والموافقة
+-- ---------------------------------------------------------------------
+create function tests.story_order(p_story jsonb, p_extra jsonb default '{}') returns jsonb language sql as $$
+  select public.place_order(jsonb_build_object('idempotency_key', gen_random_uuid(), 'fulfillment', 'pickup',
+    'items', jsonb_build_array(jsonb_build_object('kind', 'story',
+      'package_id', (select id from public.story_packages where price_iqd = 35000), 'story', p_story) || p_extra)));
+$$;
+grant execute on function tests.story_order(jsonb, jsonb) to authenticated;
+select tests.login(:B);
+select tests.check((select count(*) from public.story_packages where price_iqd = 35000 and is_active) = 1,
+  'customers see the 35,000 story package');
+update public.story_settings set is_open = true where id;
+select tests.check(not (select is_open from public.story_settings where id), 'a customer cannot open the story section');
+select tests.logout();
+
+select tests.login(:A);
+insert into public.order_files (path, original_name, mime_type, size_bytes)
+values ('aaaaaaaa-0000-0000-0000-000000000001/st1/child.jpg', 'child.jpg', 'image/jpeg', 90000) returning id as st_child \gset
+insert into public.order_files (path, original_name, mime_type, size_bytes)
+values ('aaaaaaaa-0000-0000-0000-000000000001/st2/mom.png', 'mom.png', 'image/png', 80000) returning id as st_mom \gset
+insert into public.order_files (path, original_name, mime_type, size_bytes)
+values ('aaaaaaaa-0000-0000-0000-000000000001/st3/doc.pdf', 'doc.pdf', 'application/pdf', 80000) returning id as st_pdf \gset
+select id as st_pkg from public.story_packages where price_iqd = 35000 \gset
+select tests.throws(format($$select public.place_order('{"idempotency_key":"%s","fulfillment":"pickup","items":[{"kind":"story","package_id":"%s","story":{"child_name":"سارة","world":"deep_sea"}}]}')$$,
+  gen_random_uuid(), :'st_pkg'), '%STORY_UNAVAILABLE%', 'story orders are refused while the section is closed');
+select tests.logout();
+
+select tests.login(:X);
+update public.story_settings set is_open = true, steps = '[{"title":"خطوة","body":"نص"}]' where id;
+select tests.check((select is_open from public.story_settings where id), 'content staff opens the story section');
+select tests.throws($$update public.story_settings set faq = '[{"q":"سؤال"}]' where id$$, '%check%', 'malformed FAQ is rejected');
+select tests.logout();
+
+select tests.login(:A);
+select tests.throws($$select tests.story_order('{"world":"deep_sea"}')$$, '%STORY_CHILD_NAME_REQUIRED%', 'child name is required');
+select tests.throws($$select tests.story_order('{"child_name":"سارة","world":"other"}')$$, '%STORY_WORLD_REQUIRED%', 'world «other» needs a description');
+select tests.throws($$select tests.story_order('{"child_name":"سارة","world":"mars"}')$$, '%STORY_INVALID%', 'unknown world rejected');
+select tests.throws($$select tests.story_order('{"child_name":"سارة","world":"deep_sea","child_age":11}')$$, '%STORY_INVALID%', 'age outside 3–10 rejected');
+select tests.throws($$select tests.story_order('{"child_name":"سارة","world":"deep_sea","companion_relation":"mother"}')$$, '%STORY_COMPANION_NAME_REQUIRED%', 'companion needs a name');
+select tests.throws($$select tests.story_order('{"child_name":"سارة","world":"deep_sea","outfit":"photo"}')$$, '%STORY_PHOTO_REQUIRED%', '«same clothes as photo» needs a photo');
+select tests.throws(format($$select tests.story_order('{"child_name":"سارة","world":"deep_sea"}', '{"child_photo_id":"%s"}')$$, :'st_pdf'),
+  '%FILE_NOT_AVAILABLE%', 'a PDF cannot be the child photo');
+select tests.throws(format($$select tests.story_order('{"child_name":"سارة","world":"deep_sea"}', '{"child_photo_id":"%s"}')$$, :'file1'),
+  '%FILE_NOT_AVAILABLE%', 'an already attached file cannot be reused');
+select tests.logout();
+
+-- خصم Pro لا يشمل القصة
+insert into public.pro_plan_versions (version, price_iqd, duration_days, terms, terms_hash)
+values (900, 25000, 30, '{"scope":"all","default_pct":10,"rules":{}}', 'tests-story-pro') returning id as st_plan \gset
+insert into public.pro_subscriptions (user_id, partner_id, plan_version_id, first_activated_at, current_period_start, expires_at)
+values (:A, (select id from public.partners limit 1), :'st_plan', now(), now(), now() + interval '30 days')
+on conflict (user_id) do update set plan_version_id = excluded.plan_version_id, status = 'active', expires_at = excluded.expires_at;
+
+select tests.login(:A);
+select tests.story_order(
+  '{"child_name":"  سارة  ","world":"other","world_custom":"مع سبايدرمان","child_gender":"girl","lesson":"honesty","art_style":"watercolor","outfit":"photo","occasion":"birthday","dedication":"إلى سارة بمناسبة عيد ميلادها","companion_relation":"mother","companion_name":"أم سارة","favorites":"قطتها لولو واللون الوردي"}',
+  jsonb_build_object('child_photo_id', :'st_child', 'companion_photo_id', :'st_mom')) as st_res \gset
+select (:'st_res'::jsonb ->> 'order_id') as st_order \gset
+select id as st_req from public.story_requests where order_id = :'st_order' \gset
+select tests.check((select total_iqd = 35000 and pro_applied and pro_discount_iqd = 0 and total_is_final and not needs_quote
+                      from public.orders where id = :'st_order'),
+  'story order: fixed 35,000 total, Pro active but no discount on the story');
+select tests.check((select child_name = 'سارة' and child_age = 6 and child_gender = 'girl' and world_custom = 'مع سبايدرمان'
+                      and companion_name = 'أم سارة' and preview_status = 'none' and package_name = 'باكيج حكايتي'
+                      from public.story_requests where id = :'st_req'),
+  'story request stores the cleaned form with defaults');
+select tests.check((select count(*) from public.order_files where order_id = :'st_order' and status = 'attached') = 2,
+  'child and companion photos are attached to the order');
+select tests.check((select name_snapshot from public.order_items oi join public.story_requests r on r.order_item_id = oi.id
+                     where r.id = :'st_req') = 'حكايتي — قصة سارة', 'order line is named after the child');
+select tests.story_order('{"child_name":"علي","world":"space_moon"}') as st_res2 \gset
+select tests.check((select lesson = 'courage' and art_style = 'cinematic_3d' and outfit = 'story' and occasion = 'none'
+                      and companion_relation is null and child_photo_file_id is null
+                      from public.story_requests where order_id = (:'st_res2'::jsonb ->> 'order_id')::uuid),
+  'story without a photo uses the default choices');
+select tests.check((select count(*) from public.story_preview_files) = 0, 'customer sees no preview before it is sent');
+select tests.throws(format($$select public.story_send_preview('%s')$$, :'st_req'), '%FORBIDDEN%', 'customer cannot send a preview');
+select tests.logout();
+
+delete from public.pro_subscriptions where user_id = :A and plan_version_id = :'st_plan';
+
+select tests.login(:B);
+select tests.check((select count(*) from public.story_requests) = 0, 'another customer cannot see the story request');
+select tests.throws(format($$select public.story_respond_preview('%s', true)$$, :'st_req'), '%NOT_FOUND%', 'another customer cannot respond');
+select tests.logout();
+
+select tests.login(:C);
+select tests.throws(format($$select public.story_send_preview('%s')$$, :'st_req'), '%FORBIDDEN%', 'staff without orders permission cannot send previews');
+select tests.logout();
+
+-- المكتب يرفع المعاينة ويرسلها
+insert into storage.objects (bucket_id, name) values ('story-previews', :'st_req' || '/11111111-2222-3333-4444-555555555555.pdf');
+select tests.login(:S);
+select tests.check((select count(*) from public.story_requests where id = :'st_req') = 1, 'orders staff sees the story request');
+select tests.throws(format($$select public.story_send_preview('%s')$$, :'st_req'), '%STORY_PREVIEW_EMPTY%', 'a preview needs at least one file');
+select tests.throws(format($$select public.story_add_preview_file('%s', 'elsewhere/11111111-2222-3333-4444-555555555555.pdf', 'p.pdf', 'application/pdf', 1000)$$, :'st_req'),
+  '%INVALID_PAYLOAD%', 'preview path must be inside the request folder');
+select tests.throws(format($$select public.story_add_preview_file('%s', '%s/99999999-2222-3333-4444-555555555555.pdf', 'p.pdf', 'application/pdf', 1000)$$, :'st_req', :'st_req'),
+  '%FILE_NOT_AVAILABLE%', 'preview file must exist in storage');
+select (public.story_add_preview_file(:'st_req', :'st_req' || '/11111111-2222-3333-4444-555555555555.pdf', 'القصة.pdf', 'application/pdf', 2000000)).id as st_pf \gset
+select public.story_send_preview(:'st_req', 'هذه المسودة الأولى');
+select tests.check((select preview_status = 'sent' and preview_round = 1 from public.story_requests where id = :'st_req'),
+  'preview sent (round 1)');
+select tests.logout();
+select tests.check(exists (select 1 from public.notifications where user_id = :A and dedupe_key = 'story:preview:' || :'st_req' || ':1'),
+  'customer is notified that the preview is ready');
+
+select tests.login(:A);
+select tests.check((select count(*) from public.story_preview_files where story_request_id = :'st_req') = 1
+   and (select count(*) from storage.objects where bucket_id = 'story-previews') = 1,
+  'customer sees the preview files after sending');
+select tests.throws(format($$select public.story_respond_preview('%s', false, '')$$, :'st_req'), '%STORY_NOTE_REQUIRED%', 'a change request needs a note');
+select public.story_respond_preview(:'st_req', false, 'كبّروا اسم سارة في الغلاف');
+select tests.check((select preview_status = 'changes_requested' from public.story_requests where id = :'st_req')
+   and exists (select 1 from public.messages where order_id = :'st_order' and sender_role = 'customer' and body like 'أطلب تعديلًا على قصة سارة%'),
+  'change request is saved and posted to the order chat');
+select tests.throws(format($$select public.story_respond_preview('%s', true)$$, :'st_req'), '%STORY_PREVIEW_NOT_PENDING%', 'cannot respond twice to the same preview');
+select tests.logout();
+
+select tests.login(:S);
+select public.story_send_preview(:'st_req');
+select tests.logout();
+select tests.login(:A);
+select public.story_respond_preview(:'st_req', true);
+select tests.check((select preview_status = 'approved' and preview_round = 2 and customer_response_at is not null
+                      from public.story_requests where id = :'st_req'), 'customer approves the second preview');
+select tests.logout();
+select tests.login(:S);
+select tests.check(public.story_delete_preview_file(:'st_pf') like :'st_req' || '/%', 'staff can delete a preview file (path returned for storage cleanup)');
+select tests.logout();
+
+-- ---------------------------------------------------------------------
 -- النتيجة
 -- ---------------------------------------------------------------------
 \echo
