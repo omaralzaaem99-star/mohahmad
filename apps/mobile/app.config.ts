@@ -9,7 +9,7 @@ const config: ExpoConfig = {
   name: 'مكتب ريتاج',
   slug: 'retaj-office',
   scheme: 'retaj',
-  version: '1.2.0',
+  version: '1.3.0',
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'light',
@@ -27,7 +27,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: BUNDLE_ID,
-    versionCode: 6,
+    versionCode: 7,
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
       backgroundColor: '#0A1716', // الأيقونة مصممة على الخلفية الداكنة
