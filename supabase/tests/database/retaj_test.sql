@@ -840,6 +840,132 @@ select tests.check((select product_id is null and name_snapshot = 'منتج لل
                       from public.order_items where order_id = :'del_order'),
   'past order keeps the deleted product name and price');
 
+-- ---------------------------------------------------------------------
+-- بوابة الدفع SwiftPay: الأسرار لا تُقرأ، والدفع يُؤكَّد من إشعار البوابة فقط
+-- ---------------------------------------------------------------------
+select tests.login(:S);
+select tests.throws($$select public.admin_set_payment_secret('api_key', 'spi_test_abcdefgh1234')$$, 'FORBIDDEN', 'staff cannot set gateway keys');
+select tests.throws($$select * from public.payment_gateway$$, '%permission denied%', 'gateway settings table is closed');
+select tests.throws($$select public.swiftpay_config()$$, '%permission denied%', 'staff cannot read gateway secrets');
+select tests.logout();
+select tests.login(:X);
+select tests.throws($$select public.admin_set_payment_secret('api_key', 'sk_live_123')$$, 'INVALID_SECRET_FORMAT', 'rejects a key that is not a SwiftPay secret key');
+select public.admin_set_payment_secret('api_key', 'spi_test_abcdefgh1234') as gw1 \gset
+select tests.check((:'gw1'::jsonb ->> 'api_key_hint') = 'spi_test_…1234' and (:'gw1'::jsonb ->> 'api_key_mode') = 'test'
+   and (:'gw1'::jsonb ->> 'has_api_key')::boolean and position('abcdefgh' in :'gw1') = 0,
+  'saved key is never returned: only a hint and the mode');
+select tests.throws($$select public.admin_update_payment_gateway(true, 'https://api.example.test/v1')$$, 'GATEWAY_NOT_CONFIGURED',
+  'cannot enable without the webhook signing secret');
+select tests.throws($$select public.admin_update_payment_gateway(false, 'http://api.example.test')$$, 'INVALID_URL', 'API address must be https');
+select public.admin_set_payment_secret('webhook_secret', 'whsec_testsigning9876') as gw2 \gset
+select public.admin_update_payment_gateway(true, 'https://api.example.test/v1/') as gw3 \gset
+select tests.check((:'gw3'::jsonb ->> 'active')::boolean and (:'gw3'::jsonb ->> 'api_base_url') = 'https://api.example.test/v1'
+   and (select online_payment_active from public.store_settings where id),
+  'enabling the gateway switches the shop to online payment');
+select tests.logout();
+select tests.check((public.swiftpay_config() ->> 'api_key') = 'spi_test_abcdefgh1234'
+   and (public.swiftpay_config() ->> 'webhook_secret') = 'whsec_testsigning9876',
+  'server functions (service role) can read the stored secrets');
+
+-- طلب جديد بعد التفعيل: إلكتروني، ولا يبدأ تجهيزه قبل الدفع
+select tests.login(:C);
+insert into public.products (category_id, name, price_iqd, track_stock)
+select id, 'منتج للدفع الإلكتروني', 2500, false from public.categories where slug = 'stationery'
+returning id as pay_prod \gset
+select tests.logout();
+select tests.login(:B);
+select (public.place_order(jsonb_build_object('idempotency_key', 'ba1d0000-0000-0000-0000-000000000001', 'fulfillment', 'pickup',
+  'payment_method', 'online', 'items', jsonb_build_array(jsonb_build_object('kind', 'product', 'product_id', :'pay_prod', 'quantity', 2)))) ->> 'order_id') as pay_order \gset
+select tests.logout();
+select tests.check((select payment_method = 'online' and payment_status = 'unpaid' and total_iqd = 5000 from public.orders where id = :'pay_order'),
+  'orders placed while the gateway is active are online orders');
+select tests.throws(format($$select public.swiftpay_begin('%s', 'order', '%s')$$, :A, :'pay_order'), 'ORDER_NOT_FOUND',
+  'a customer cannot start payment for someone else''s order');
+select public.swiftpay_begin(:B, 'order', :'pay_order') as pb1 \gset
+select tests.check((:'pb1'::jsonb ->> 'amount_iqd')::int = 5000 and (:'pb1'::jsonb ->> 'customer_phone') = '+9647811111111'
+   and not (:'pb1'::jsonb ->> 'reuse')::boolean,
+  'payment amount and phone come from the database, not the app');
+select tests.throws(format($$select public.swiftpay_begin('%s', 'order', '%s')$$, :B, :'pay_order'), 'PAYMENT_IN_PROGRESS',
+  'a second tap while the invoice is being created does not create a duplicate');
+select public.swiftpay_attach((:'pb1'::jsonb ->> 'payment_id')::uuid, 'inv_test_1', 'https://swiftpayiq.com/pay?slug=abc', false);
+select tests.check((public.swiftpay_begin(:B, 'order', :'pay_order') ->> 'pay_url') = 'https://swiftpayiq.com/pay?slug=abc',
+  'reopening payment reuses the same SwiftPay page');
+select tests.login(:B);
+select tests.check((select count(*) = 1 and bool_and(status = 'pending') from public.online_payments where order_id = :'pay_order'),
+  'customer sees their own payment attempt');
+select tests.logout();
+select tests.login(:A);
+select tests.check((select count(*) from public.online_payments where order_id = :'pay_order') = 0, 'other customers cannot see the attempt');
+select tests.logout();
+select tests.login(:S);
+select public.update_order_status(:'pay_order', 'confirmed', null);
+select tests.throws(format($$select public.update_order_status('%s', 'in_progress', null)$$, :'pay_order'), 'PAYMENT_REQUIRED',
+  'staff cannot start an unpaid online order');
+select tests.logout();
+
+select tests.check(public.swiftpay_apply_event('payment.failed:p1', 'payment.failed',
+  '{"paymentId":"p1","status":"FAILED","amount":"5000","isLive":false,"invoiceId":"inv_test_1"}') = 'failed_attempt'
+  and (select payment_status = 'unpaid' from public.orders where id = :'pay_order'), 'a failed attempt leaves the order unpaid');
+select tests.check(public.swiftpay_apply_event('invoice.paid:p2', 'invoice.paid',
+  '{"paymentId":"p2","status":"SUCCEEDED","amount":"4000","isLive":false,"invoiceId":"inv_test_1"}') = 'underpaid'
+  and (select payment_status = 'unpaid' from public.orders where id = :'pay_order'), 'a smaller amount does not mark the order paid');
+select tests.check(public.swiftpay_apply_event('payment.succeeded:p3', 'payment.succeeded',
+  '{"paymentId":"p3","status":"SUCCEEDED","amount":"5000","isLive":true,"invoiceId":"inv_test_1"}') = 'mode_mismatch',
+  'a live-mode event cannot pay a test-mode invoice');
+select tests.check(public.swiftpay_apply_event('payment.succeeded:p4', 'payment.succeeded',
+  '{"paymentId":"p4","status":"SUCCEEDED","amount":"5000","isLive":false,"provider":"ALQASEH","gatewayTxnId":"alq_1","invoiceId":"inv_test_1"}') = 'order_paid',
+  'a signed success event pays the order');
+select tests.check((select payment_status = 'paid' from public.orders where id = :'pay_order')
+   and (select count(*) = 1 from public.payments where order_id = :'pay_order' and provider = 'swiftpay' and provider_ref = 'alq_1' and status = 'paid')
+   and exists (select 1 from public.notifications n join public.orders o on o.user_id = n.user_id
+                where o.id = :'pay_order' and n.title = 'تم استلام الدفع'),
+  'payment is recorded once and the customer is notified');
+select tests.check(public.swiftpay_apply_event('payment.succeeded:p4', 'payment.succeeded', '{}') = 'duplicate'
+   and public.swiftpay_apply_event('invoice.paid:p4', 'invoice.paid',
+     '{"paymentId":"p4","amount":"5000","isLive":false,"invoiceId":"inv_test_1"}') = 'already_paid'
+   and (select count(*) = 1 from public.payments where order_id = :'pay_order' and status = 'paid'),
+  'retries and the second event for the same payment do nothing');
+select tests.check(public.swiftpay_apply_event('payment.succeeded:zz', 'payment.succeeded',
+  '{"paymentId":"zz","amount":"5000","isLive":false,"invoiceId":"inv_unknown"}') = 'unmatched', 'unknown invoices are logged, not applied');
+select tests.login(:S);
+select public.update_order_status(:'pay_order', 'in_progress', null);
+select tests.check((select status = 'in_progress' from public.orders where id = :'pay_order'), 'paid online order can be started');
+select tests.logout();
+select public.swiftpay_apply_event('payment.refunded:p4', 'payment.refunded',
+  '{"paymentId":"p4","status":"REFUNDED","amount":"5000","isLive":false,"invoiceId":"inv_test_1"}') as rf1 \gset
+select tests.check(:'rf1' = 'order_refunded' and (select payment_status = 'refunded' from public.orders where id = :'pay_order'),
+  'a refund from SwiftPay marks the order refunded');
+
+-- اشتراك Pro يتفعّل تلقائيًا بالدفع الإلكتروني، والحصة تُحسب كالعادة
+select tests.login(:PN);
+select (public.request_pro(:'partner2') ->> 'id') as req6_id \gset
+select tests.logout();
+select public.swiftpay_begin(:PN, 'pro', :'req6_id') as pb2 \gset
+select public.swiftpay_attach((:'pb2'::jsonb ->> 'payment_id')::uuid, 'inv_test_pro', 'https://swiftpayiq.com/pay?slug=pro', false);
+select tests.check(public.swiftpay_apply_event('invoice.paid:pp1', 'invoice.paid',
+  format('{"paymentId":"pp1","status":"SUCCEEDED","amount":"%s","isLive":false,"invoiceId":"inv_test_pro","gatewayTxnId":"alq_pro"}',
+         (:'pb2'::jsonb ->> 'amount_iqd'))::jsonb) = 'pro_approved', 'online payment activates the Pro request');
+select tests.check((select status = 'approved' and decided_by is null from public.pro_requests where id = :'req6_id')
+   and exists (select 1 from public.pro_payments where request_id = :'req6_id' and method = 'swiftpay')
+   and exists (select 1 from public.partner_commissions where request_id = :'req6_id' and kind = 'earned')
+   and exists (select 1 from public.pro_subscriptions s join public.pro_requests r on r.user_id = s.user_id
+                where r.id = :'req6_id' and s.status = 'active'),
+  'subscription active, payment recorded as SwiftPay, partner share earned');
+select public.swiftpay_apply_event('payment.refunded:pp1', 'payment.refunded',
+  '{"paymentId":"pp1","status":"REFUNDED","isLive":false,"invoiceId":"inv_test_pro"}') as rf2 \gset
+select tests.check(:'rf2' = 'pro_refunded'
+  and exists (select 1 from public.partner_commissions where request_id = :'req6_id' and kind = 'reversal')
+  and (select refunded_at is not null from public.pro_requests where id = :'req6_id'),
+  'a SwiftPay refund reverses the Pro activation and the partner share');
+
+-- إيقاف البوابة يعيد الدفع النقدي
+select tests.login(:X);
+select public.admin_clear_payment_secret('webhook_secret') as gw4 \gset
+select tests.check(not (:'gw4'::jsonb ->> 'enabled')::boolean and not (:'gw4'::jsonb ->> 'has_webhook_secret')::boolean
+   and not (select online_payment_active from public.store_settings where id),
+  'removing a secret switches the gateway off and cash returns');
+select tests.logout();
+
 update public.store_settings set email_login_enabled = false where id;
 
 -- ---------------------------------------------------------------------

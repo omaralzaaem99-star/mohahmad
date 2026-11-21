@@ -50,7 +50,12 @@ create publication supabase_realtime;
 
 -- Vault وpg_net (موجودان في Supabase)
 create schema vault;
-create table vault.decrypted_secrets (name text primary key, decrypted_secret text);
+create table vault.decrypted_secrets (name text primary key, decrypted_secret text, id uuid not null default gen_random_uuid());
+create view vault.secrets as select id, name, decrypted_secret as secret from vault.decrypted_secrets;
+create function vault.create_secret(new_secret text, new_name text default null, new_description text default '')
+returns uuid language sql as $$ insert into vault.decrypted_secrets (name, decrypted_secret) values (new_name, new_secret) returning id $$;
+create function vault.update_secret(secret_id uuid, new_secret text default null, new_name text default null, new_description text default null)
+returns void language sql as $$ update vault.decrypted_secrets set decrypted_secret = coalesce(new_secret, decrypted_secret) where id = secret_id $$;
 create schema net;
 create table net.requests (id bigserial, url text, headers jsonb, body jsonb);
 create function net.http_post(url text, headers jsonb default '{}', body jsonb default '{}') returns bigint
