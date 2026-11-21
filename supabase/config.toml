@@ -62,3 +62,9 @@ verify_jwt = false
 
 [functions.cleanup-files]
 verify_jwt = false
+
+[functions.swiftpay-checkout]
+verify_jwt = false
+
+[functions.swiftpay-webhook]
+verify_jwt = false
