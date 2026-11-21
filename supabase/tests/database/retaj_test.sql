@@ -1100,6 +1100,47 @@ select tests.login(:S);
 select tests.check(public.story_delete_preview_file(:'st_pf') like :'st_req' || '/%', 'staff can delete a preview file (path returned for storage cleanup)');
 select tests.logout();
 
+-- ملفات الطلب بعناوين وفيديو الأغنية (17)
+insert into storage.objects (bucket_id, name) values ('story-previews', :'st_req' || '/22222222-2222-3333-4444-555555555555.mp4');
+select tests.login(:S);
+select tests.throws(format($$select public.story_add_preview_file('%s', '%s/22222222-2222-3333-4444-555555555555.mp4', 'song.mp4', 'application/pdf', 1000)$$, :'st_req', :'st_req'),
+  '%INVALID_PAYLOAD%', 'file type must match its extension');
+select (public.story_add_preview_file(:'st_req', :'st_req' || '/22222222-2222-3333-4444-555555555555.mp4', 'song.mp4', 'video/mp4', 30000000, '  فيديو الأغنية ')).id as st_vid \gset
+select tests.check((select label = 'فيديو الأغنية' and mime_type = 'video/mp4' from public.story_preview_files where id = :'st_vid'),
+  'song video is accepted with a cleaned label');
+select public.story_label_preview_file(:'st_vid', 'أغنية سارة');
+select tests.check((select label from public.story_preview_files where id = :'st_vid') = 'أغنية سارة', 'staff can rename a file label');
+select tests.logout();
+select tests.login(:C);
+select tests.throws(format($$select public.story_label_preview_file('%s', 'x')$$, :'st_vid'), '%FORBIDDEN%', 'staff without orders permission cannot relabel files');
+select tests.logout();
+
+-- الفقرة التسويقية والنماذج كملفات (17)
+select tests.login(:A);
+update public.story_settings set promo_enabled = true where id;
+select tests.check(not (select promo_enabled from public.story_settings where id), 'a customer cannot enable the promo');
+select tests.check((select promo_title from public.story_settings where id) = 'أغنية بطلها طفلك', 'customers can read the promo text');
+select tests.logout();
+select tests.login(:X);
+update public.story_settings set promo_enabled = true, promo_package_id = :'st_pkg' where id;
+select tests.check((select promo_enabled and promo_package_id = :'st_pkg' from public.story_settings where id), 'content staff enables the promo for a package');
+select tests.throws($$update public.story_settings set promo_body = null where id$$, '%story_settings_promo_ready%', 'an enabled promo needs a title and text');
+select tests.throws($$update public.story_settings set promo_image_path = 'hikayati/x.jpg' where id$$, '%check%', 'promo image must be in the samples bucket');
+insert into public.story_samples (image_path, kind, label, package_id)
+values ('samples/33333333-2222-3333-4444-555555555555.pdf', 'pdf', 'كتاب القصة', :'st_pkg') returning id as st_smp \gset
+select tests.check((select kind = 'pdf' and label = 'كتاب القصة' from public.story_samples where id = :'st_smp'), 'a PDF sample is linked to a package');
+select tests.throws($$insert into public.story_samples (image_path, kind) values ('samples/44444444-2222-3333-4444-555555555555.mp4', 'pdf')$$,
+  '%story_samples_path_kind%', 'sample kind must match its file');
+select tests.throws($$insert into public.story_samples (image_path, kind) values ('hikayati/old.jpg', 'image')$$,
+  '%story_samples_path_kind%', 'samples must live in the samples bucket folder');
+insert into public.story_samples (image_path, kind, label) values ('samples/55555555-2222-3333-4444-555555555555.mp4', 'video', 'فيديو الأغنية');
+select tests.logout();
+select tests.login(:B);
+select tests.check((select count(*) from public.story_samples) = 2, 'customers see PDF and video samples');
+select tests.throws($$insert into public.story_samples (image_path, kind) values ('samples/66666666-2222-3333-4444-555555555555.jpg', 'image')$$,
+  '%row-level security%', 'customers cannot add samples');
+select tests.logout();
+
 -- ---------------------------------------------------------------------
 -- النتيجة
 -- ---------------------------------------------------------------------
