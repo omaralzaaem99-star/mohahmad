@@ -24,7 +24,7 @@ export default function Account() {
   const proPending = myPro.data?.pending;
   const showPro = !!proOffer.data?.accepting || !!proSub || !!proPending || !!myPro.data?.history.length;
   const proSubtitle = proPending
-    ? `طلب ${proPending.ref_number} بانتظار الدفع في المحل`
+    ? `طلب ${proPending.ref_number} بانتظار الدفع${settings.data?.online_payment_active ? ' — ادفع من التطبيق' : ' في المحل'}`
     : proSub?.state === 'active'
       ? `فعّال حتى ${formatDate(proSub.expires_at)}`
       : proSub?.state === 'expired'

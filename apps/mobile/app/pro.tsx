@@ -25,13 +25,15 @@ import { Divider, KeyValue, SectionTitle, Sheet } from '@/components/Sheet';
 import { EmptyState, ErrorState, Loading } from '@/components/States';
 import { Notice } from '@/components/Misc';
 import { Ticket } from '@/components/Ticket';
-import { qk, useMyPro, useProOffer, useProPartners, type ProPartner } from '@/lib/api';
+import { qk, useMyPro, useProOffer, useProPartners, useStoreSettings, type ProPartner } from '@/lib/api';
+import { PayNowCard } from '@/components/PayNow';
 import { useAuth, useRequireAuth } from '@/lib/auth';
 import { publicImageUrl, supabase } from '@/lib/supabase';
 import { useColors } from '@/theme/theme';
 import { fonts, radius, space } from '@/theme/tokens';
 
 const PAY_MESSAGE = 'تم إرسال طلب اشتراكك. يرجى دفع المبلغ في محل ريتاج وذكر رقم الطلب. يتفعّل الاشتراك بعد تأكيد الإدارة.';
+const PAY_MESSAGE_ONLINE = 'تم إرسال طلب اشتراكك. ادفع الآن بالبطاقة عبر SwiftPay، ويتفعّل اشتراكك تلقائيًا بعد الدفع.';
 
 export default function ProScreen() {
   const c = useColors();
@@ -40,6 +42,8 @@ export default function ProScreen() {
   const requireAuth = useRequireAuth();
   const offer = useProOffer();
   const mine = useMyPro();
+  const online = !!useStoreSettings().data?.online_payment_active;
+  const payMessage = online ? PAY_MESSAGE_ONLINE : PAY_MESSAGE;
 
   const [search, setSearch] = useState('');
   const partners = useProPartners(search);
@@ -70,7 +74,7 @@ export default function ProScreen() {
     const renewal = !!sub;
     Alert.alert(
       renewal ? 'تأكيد طلب التجديد' : 'تأكيد طلب الاشتراك',
-      `${o.terms?.title ?? 'Pro'} — ${formatIQD(o.price_iqd)} لمدة ${formatProDuration(o.duration_days ?? 365)}\nالجهة: ${picked.name}\n\nالدفع في محل ريتاج، ولا يتفعّل الاشتراك قبل تأكيد الإدارة.`,
+      `${o.terms?.title ?? 'Pro'} — ${formatIQD(o.price_iqd)} لمدة ${formatProDuration(o.duration_days ?? 365)}\nالجهة: ${picked.name}\n\n${online ? 'تدفع بالبطاقة عبر SwiftPay بعد إرسال الطلب، ويتفعّل الاشتراك تلقائيًا.' : 'الدفع في محل ريتاج، ولا يتفعّل الاشتراك قبل تأكيد الإدارة.'}`,
       [
         { text: 'إلغاء', style: 'cancel' },
         {
@@ -87,7 +91,7 @@ export default function ProScreen() {
             const r = data as ProRequestResult;
             setSearch('');
             refresh();
-            Alert.alert('أُرسل طلبك', `${PAY_MESSAGE}\n\nرقم الطلب: ${r.ref_number}`);
+            Alert.alert('أُرسل طلبك', `${payMessage}\n\nرقم الطلب: ${r.ref_number}`);
           },
         },
       ],
@@ -96,7 +100,7 @@ export default function ProScreen() {
 
   const cancelPending = () => {
     if (!pending) return;
-    Alert.alert('إلغاء طلب الاشتراك', `سيُلغى الطلب ${pending.ref_number}. إن كنت دفعت المبلغ فلا تلغه وراجع المحل.`, [
+    Alert.alert('إلغاء طلب الاشتراك', `سيُلغى الطلب ${pending.ref_number}. إن كنت دفعت المبلغ فلا تلغه وراجع ${online ? 'المكتب' : 'المحل'}.`, [
       { text: 'رجوع', style: 'cancel' },
       {
         text: 'إلغاء الطلب',
@@ -165,7 +169,7 @@ export default function ProScreen() {
           }
           bottom={
             <View style={{ gap: space.sm }}>
-              <AppText variant="body" align="center">{PAY_MESSAGE}</AppText>
+              <AppText variant="body" align="center">{payMessage}</AppText>
               <KeyValue label="المبلغ" value={formatIQD(pending.price_iqd)} strong />
               <KeyValue label="المدة" value={formatProDuration(pending.duration_days)} />
               <KeyValue label="الجهة" value={pending.partner_name} />
@@ -174,6 +178,10 @@ export default function ProScreen() {
             </View>
           }
         />
+      ) : null}
+
+      {pending && online && pending.price_iqd > 0 ? (
+        <PayNowCard target={{ kind: 'pro', id: pending.id }} amount={pending.price_iqd} title="ادفع اشتراك Pro" note="ادفع بالبطاقة عبر بوابة SwiftPay الآمنة. يتفعّل اشتراكك تلقائيًا فور تأكيد الدفع." />
       ) : null}
 
       {sub ? <SubscriptionCard sub={sub} /> : null}

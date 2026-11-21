@@ -25,6 +25,7 @@ import { StatusStamp, Ticket } from '@/components/Ticket';
 import { StatusTimeline } from '@/components/StatusTimeline';
 import { FilePreviewModal } from '@/components/FilePreview';
 import { Notice } from '@/components/Misc';
+import { PayNowCard } from '@/components/PayNow';
 import { EmptyState, ErrorState, Loading } from '@/components/States';
 import { qk, useMessages, useOrder, useStoreSettings } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -56,7 +57,9 @@ export default function OrderScreen() {
   const quotes = useMemo(() => [...(o?.quotes ?? [])].sort((a, b) => b.version - a.version), [o]);
   const latest = quotes[0];
   const pendingQuote = latest && latest.status === 'sent' && o?.status === 'awaiting_customer_approval' ? latest : null;
-  const canCancel = !!o && !!settings.data?.customer_cancellable_statuses.includes(o.status);
+  const canCancel = !!o && o.payment_status !== 'paid' && !!settings.data?.customer_cancellable_statuses.includes(o.status);
+  const isOnline = o?.payment_method === 'online';
+  const canPay = !!o && isOnline && o.payment_status === 'unpaid' && o.status !== 'cancelled' && o.total_is_final && o.total_iqd > 0;
 
   useEffect(() => {
     if (o?.id) supabase.rpc('mark_messages_read', { p_order_id: o.id }).then(() => undefined);
@@ -163,13 +166,19 @@ export default function OrderScreen() {
             {o.pro_applied && !o.total_is_final ? (
               <AppText variant="caption" tone="accent">طلبك مشمول باشتراك Pro: يُطبق الخصم على عرض السعر عند إرساله.</AppText>
             ) : null}
-            <KeyValue label="الدفع" value={`عند الاستلام — ${PAYMENT_STATUS_LABELS[o.payment_status]}`} />
+            <KeyValue label="الدفع" value={`${isOnline ? 'إلكتروني' : 'عند الاستلام'} — ${PAYMENT_STATUS_LABELS[o.payment_status]}`} />
             {o.expected_ready_at ? <KeyValue label="الموعد المتوقع" value={formatDateTime(o.expected_ready_at)} /> : null}
           </View>
         }
       />
 
       {error ? <Notice tone="danger" icon="alert-circle-outline">{error}</Notice> : null}
+
+      {/* الدفع الإلكتروني: لا يبدأ التجهيز قبل الدفع */}
+      {canPay ? <PayNowCard target={{ kind: 'order', id: o.id }} amount={o.total_iqd} title="ادفع طلبك" note="لا يبدأ المكتب بالتجهيز قبل الدفع. ادفع بالبطاقة عبر بوابة SwiftPay الآمنة، ويتأكد الدفع تلقائيًا." /> : null}
+      {isOnline && o.payment_status === 'unpaid' && o.status !== 'cancelled' && !o.total_is_final ? (
+        <Notice tone="info" icon="card-outline">تدفع إلكترونيًا بعد موافقتك على عرض السعر.</Notice>
+      ) : null}
 
       {/* عرض السعر بانتظار الموافقة */}
       {pendingQuote ? (

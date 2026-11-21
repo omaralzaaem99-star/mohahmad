@@ -205,7 +205,7 @@ export default function Home() {
             <AppText variant="bodyStrong">{pro.pending ? 'طلب Pro بانتظار الدفع' : pro.terms.title || 'اشتراك Pro'}</AppText>
             <AppText variant="caption" tone="muted" numberOfLines={2}>
               {pro.pending
-                ? 'ادفع في محل ريتاج واذكر رقم الطلب ليتفعّل اشتراكك.'
+                ? settings.data?.online_payment_active ? 'ادفع بالبطاقة من صفحة Pro ليتفعّل اشتراكك فورًا.' : 'ادفع في محل ريتاج واذكر رقم الطلب ليتفعّل اشتراكك.'
                 : pro.terms.default_pct > 0 && pro.terms.scope === 'all'
                   ? `خصم ${pro.terms.default_pct}% على طلباتك لطلاب الجهات الشريكة`
                   : 'أسعار مخفضة لطلاب المدارس والكليات والجامعات والمعاهد الشريكة'}

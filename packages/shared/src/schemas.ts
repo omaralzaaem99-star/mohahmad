@@ -126,7 +126,7 @@ export const placeOrderSchema = z
   .object({
     idempotency_key: z.string().uuid(),
     fulfillment: z.enum(['pickup', 'delivery']),
-    payment_method: z.literal('cod'),
+    payment_method: z.enum(['cod', 'online']),
     address_id: z.string().uuid().optional().nullable(),
     address: z
       .object({

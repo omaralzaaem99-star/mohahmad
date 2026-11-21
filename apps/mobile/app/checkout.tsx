@@ -37,6 +37,7 @@ export default function Checkout() {
   const qc = useQueryClient();
   const { profile, session } = useAuth();
   const settings = useStoreSettings();
+  const online = !!settings.data?.online_payment_active;
   const zones = useZones();
   const addresses = useAddresses();
   const items = useCart((s) => s.items);
@@ -101,7 +102,7 @@ export default function Checkout() {
     const payload = {
       idempotency_key: ensureOrderKey(), // نفس المفتاح عند إعادة المحاولة بعد انقطاع
       fulfillment: mode,
-      payment_method: 'cod' as const,
+      payment_method: online ? ('online' as const) : ('cod' as const),
       address_id: mode === 'delivery' ? addressId : null,
       recipient_phone: mode === 'pickup' && altPhone?.ok ? altPhone.e164 : undefined,
       customer_notes: notes.trim() || null,
@@ -136,6 +137,8 @@ export default function Checkout() {
         number: result.order_number,
         quote: result.needs_quote ? '1' : '0',
         total: String(result.total_iqd ?? ''),
+        online: result.payment_method === 'online' ? '1' : '0',
+        final: result.total_is_final === false ? '0' : '1',
         saved: String((result.pro_discount_iqd ?? 0) + (result.delivery_discount_iqd ?? 0)),
       },
     });
@@ -220,7 +223,12 @@ export default function Checkout() {
           )}
         </Sheet>
         <Sheet>
-          <KeyValue label="طريقة الدفع" value="نقدًا عند الاستلام" strong />
+          <KeyValue label="طريقة الدفع" value={online ? 'إلكترونيًا عبر SwiftPay' : 'نقدًا عند الاستلام'} strong />
+          {online ? (
+            <AppText variant="caption" tone="muted">
+              بعد تأكيد الطلب تدفع بالبطاقة من صفحة الطلب. الطلبات التي تحتاج عرض سعر تُدفع بعد موافقتك على السعر. لا يبدأ التجهيز قبل الدفع.
+            </AppText>
+          ) : null}
         </Sheet>
       </Screen>
     );
@@ -295,8 +303,10 @@ export default function Checkout() {
 
       <Field label="ملاحظات للمكتب" optional value={notes} onChangeText={setNotes} multiline maxLength={1000} placeholder="مثال: أحتاجه قبل الساعة 4 العصر" />
       <Sheet>
-        <KeyValue label="طريقة الدفع" value="نقدًا عند الاستلام" />
-        <AppText variant="caption" tone="faint">الدفع الإلكتروني غير متاح حاليًا.</AppText>
+        <KeyValue label="طريقة الدفع" value={online ? 'إلكترونيًا عبر SwiftPay' : 'نقدًا عند الاستلام'} />
+        <AppText variant="caption" tone="faint">
+          {online ? 'الدفع بالبطاقة عبر بوابة SwiftPay بعد تأكيد الطلب.' : 'الدفع الإلكتروني غير متاح حاليًا.'}
+        </AppText>
       </Sheet>
     </Screen>
   );

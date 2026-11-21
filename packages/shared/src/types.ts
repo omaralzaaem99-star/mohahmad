@@ -380,6 +380,8 @@ export interface PlaceOrderResult {
   needs_quote: boolean;
   status: OrderStatus;
   duplicate: boolean;
+  payment_method?: 'cod' | 'online';
+  total_is_final?: boolean;
 }
 
 export interface MyAccess {

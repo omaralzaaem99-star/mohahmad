@@ -6,12 +6,14 @@ import { Screen } from '@/components/Screen';
 import { AppText, LtrText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Ticket } from '@/components/Ticket';
+import { PayNowCard } from '@/components/PayNow';
 import { useColors } from '@/theme/theme';
 import { fonts, space } from '@/theme/tokens';
 
 export default function OrderSuccess() {
   const c = useColors();
-  const { id, number, quote, total, saved } = useLocalSearchParams<{ id: string; number: string; quote?: string; total?: string; saved?: string }>();
+  const { id, number, quote, total, saved, online, final } = useLocalSearchParams<{ id: string; number: string; quote?: string; total?: string; saved?: string; online?: string; final?: string }>();
+  const payNow = online === '1' && final !== '0' && quote !== '1';
   const needsQuote = quote === '1';
   const totalIqd = total ? Number(total) : NaN;
   const savedIqd = saved ? Number(saved) : 0;
@@ -54,12 +56,19 @@ export default function OrderSuccess() {
             ) : null}
             <AppText variant="body" tone="muted" align="center">
               {needsQuote
-                ? 'بعض العناصر تحتاج مراجعة سعر. نرسل لك عرض سعر قريبًا، ولا نبدأ قبل موافقتك.'
-                : 'يراجع المكتب طلبك الآن، ونبلغك بكل تحديث حتى يجهز.'}
+                ? online === '1'
+                  ? 'بعض العناصر تحتاج مراجعة سعر. نرسل لك عرض سعر قريبًا، وبعد موافقتك تدفع إلكترونيًا من صفحة الطلب.'
+                  : 'بعض العناصر تحتاج مراجعة سعر. نرسل لك عرض سعر قريبًا، ولا نبدأ قبل موافقتك.'
+                : payNow
+                  ? 'ادفع الآن ليبدأ المكتب بتجهيز طلبك.'
+                  : 'يراجع المكتب طلبك الآن، ونبلغك بكل تحديث حتى يجهز.'}
             </AppText>
           </View>
         }
       />
+      {payNow && id && Number.isFinite(totalIqd) && totalIqd > 0 ? (
+        <PayNowCard target={{ kind: 'order', id }} amount={totalIqd} title="ادفع طلبك" />
+      ) : null}
     </Screen>
   );
 }

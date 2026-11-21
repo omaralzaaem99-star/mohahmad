@@ -6,7 +6,7 @@ import { AppText } from './AppText';
 import { Button } from './Button';
 import { useColors } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
-import { useProPricing } from '@/lib/api';
+import { useProPricing, useStoreSettings } from '@/lib/api';
 
 /**
  * سعر Pro بجانب السعر العادي — للعرض فقط، والخادم يحسب السعر النهائي عند تأكيد الطلب.
@@ -105,9 +105,12 @@ export function ProPriceBlock({ item, unit, quantity = 1, from }: { item: ProIte
 }
 
 function ProCta({ mode, pending, show }: { mode: 'active' | 'offer' | 'none'; pending: boolean; show: boolean }) {
+  const online = !!useStoreSettings().data?.online_payment_active;
   if (mode !== 'offer' || !show) return null;
   if (pending) {
-    return (
+    return online ? (
+      <Button title="ادفع اشتراك Pro ليتفعّل السعر" variant="accent" size="sm" icon="card-outline" onPress={() => router.push('/pro')} style={{ marginTop: 6 }} />
+    ) : (
       <AppText variant="caption" tone="muted">
         طلب اشتراكك بانتظار الدفع في المحل. يتفعّل السعر بعد تأكيد الإدارة.
       </AppText>
