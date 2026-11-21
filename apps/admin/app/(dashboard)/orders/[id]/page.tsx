@@ -32,6 +32,17 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
     .maybeSingle();
   if (!data) notFound();
   const o = data as unknown as OrderDetailAdmin;
+  const { data: onlineRows } = await supabase
+    .from('online_payments')
+    .select('id, status, amount_iqd, paid_amount_iqd, gateway_provider, gateway_txn_id, is_live, error_message, created_at, paid_at')
+    .eq('order_id', id)
+    .order('created_at', { ascending: false })
+    .limit(5);
+  const online = (onlineRows ?? []) as {
+    id: string; status: string; amount_iqd: number; paid_amount_iqd: number | null; gateway_provider: string | null;
+    gateway_txn_id: string | null; is_live: boolean | null; error_message: string | null; created_at: string; paid_at: string | null;
+  }[];
+  const isOnline = (o as { payment_method?: string }).payment_method === 'online';
 
   const items = [...o.order_items].sort((a, b) => a.sort - b.sort);
   const quotes = [...o.quotes].sort((a, b) => b.version - a.version);
@@ -57,7 +68,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
               <Ltr>{o.order_number}</Ltr>
             </h1>
             <p className="text-[14px] text-muted">
-              {formatDateTime(o.created_at)} — {FULFILLMENT_LABELS[o.fulfillment]} — الدفع عند الاستلام
+              {formatDateTime(o.created_at)} — {FULFILLMENT_LABELS[o.fulfillment]} — {isOnline ? 'دفع إلكتروني (SwiftPay)' : 'الدفع عند الاستلام'}
             </p>
           </div>
           <div className="flex flex-col items-end gap-2">
@@ -295,7 +306,28 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
           </Section>
 
           <Section title="الدفع">
-            <p className="mb-3 text-[14px]">نقدًا عند الاستلام — <PaymentBadge status={o.payment_status} /></p>
+            <p className="mb-3 text-[14px]">{isOnline ? 'إلكتروني عبر SwiftPay' : 'نقدًا عند الاستلام'} — <PaymentBadge status={o.payment_status} /></p>
+            {isOnline && o.payment_status === 'unpaid' && o.status !== 'cancelled' ? (
+              <p className="mb-3 text-[13px] text-muted">لا يبدأ التجهيز قبل الدفع. يدفع الزبون من التطبيق، ويتحول الطلب إلى «مدفوع» تلقائيًا عند وصول إشعار SwiftPay.</p>
+            ) : null}
+            {isOnline && o.payment_status === 'paid' && o.status !== 'completed' ? (
+              <p className="mb-3 text-[13px] text-muted">إن ألغيت الطلب، أعد المبلغ من لوحة SwiftPay؛ يصل إشعار الاسترداد هنا تلقائيًا.</p>
+            ) : null}
+            {online.length ? (
+              <ul className="mb-3 space-y-1 text-[13px]">
+                {online.map((p) => (
+                  <li key={p.id} className="flex flex-wrap gap-2 rounded-lg bg-raised px-3 py-2">
+                    <span className="font-semibold">{({ creating: 'جارٍ الإنشاء', pending: 'رابط مفتوح', succeeded: 'مدفوع', refunded: 'مسترد', expired: 'منتهٍ', error: 'خطأ' } as Record<string, string>)[p.status] ?? p.status}</span>
+                    <span>{formatIQD(p.paid_amount_iqd ?? p.amount_iqd)}</span>
+                    {p.gateway_provider ? <span className="text-muted">{p.gateway_provider}</span> : null}
+                    {p.gateway_txn_id ? <span dir="ltr" className="font-mono text-faint">{p.gateway_txn_id}</span> : null}
+                    {p.is_live === false ? <span className="text-faint">تجريبي</span> : null}
+                    {p.error_message ? <span className="text-danger">{p.error_message}</span> : null}
+                    <span className="ms-auto text-faint">{formatDateTime(p.paid_at ?? p.created_at)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
             {o.status !== 'cancelled' ? (
               <ActionForm action={recordPayment} className="flex flex-wrap gap-2">
                 <input type="hidden" name="order_id" value={o.id} />

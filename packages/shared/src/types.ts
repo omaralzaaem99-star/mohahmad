@@ -69,6 +69,8 @@ export interface StoreSettings {
   phone_login_enabled: boolean;
   email_login_enabled: boolean;
   cod_enabled: boolean;
+  /** بوابة SwiftPay مفعّلة: الدفع إلكتروني فقط للطلبات الجديدة واشتراك Pro */
+  online_payment_active?: boolean;
   upload_max_mb: number;
   upload_max_files: number;
   abandoned_upload_hours: number;
@@ -241,7 +243,7 @@ export interface Order {
   user_id: string | null;
   status: OrderStatus;
   payment_status: PaymentStatus;
-  payment_method: 'cod';
+  payment_method: 'cod' | 'online';
   fulfillment: Fulfillment;
   recipient_name: string | null;
   recipient_phone: string | null;
@@ -387,4 +389,19 @@ export interface MyAccess {
   permissions: StaffPermission[];
   /** حساب مشاهدة جهة تعليمية (للقراءة فقط) */
   partner?: { id: string; name: string } | null;
+}
+
+/** محاولة دفع إلكتروني (SwiftPay) — يراها صاحبها والموظف المخول */
+export interface OnlinePayment {
+  id: string;
+  kind: 'order' | 'pro';
+  order_id: string | null;
+  pro_request_id: string | null;
+  status: 'creating' | 'pending' | 'succeeded' | 'refunded' | 'expired' | 'error';
+  amount_iqd: number;
+  pay_url: string | null;
+  is_live: boolean | null;
+  error_message: string | null;
+  created_at: string;
+  paid_at: string | null;
 }

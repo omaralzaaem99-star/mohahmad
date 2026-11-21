@@ -67,6 +67,15 @@ const RPC_MESSAGES: Record<string, string> = {
   INVALID_DATE: 'التاريخ غير صحيح (لا يكون في المستقبل).',
   PRODUCT_IN_OPEN_ORDER: 'المنتج موجود في طلبات قيد التنفيذ. أخفِه أو أرشفه الآن، واحذفه بعد إكمال تلك الطلبات أو إلغائها.',
   NOT_FOUND: 'العنصر غير موجود أو حُذف مسبقًا.',
+  ONLINE_PAYMENT_UNAVAILABLE: 'الدفع الإلكتروني غير متاح حاليًا. حاول لاحقًا أو تواصل مع المكتب.',
+  PAYMENT_NOT_ALLOWED: 'لا يمكن دفع هذا الطلب الآن.',
+  ALREADY_PAID: 'هذا الطلب مدفوع مسبقًا.',
+  PAYMENT_REQUIRED: 'الطلب بانتظار الدفع الإلكتروني. لا يبدأ التجهيز قبل الدفع.',
+  PAYMENT_IN_PROGRESS: 'جارٍ تجهيز صفحة الدفع. انتظر لحظة ثم حاول مجددًا.',
+  GATEWAY_ERROR: 'تعذر الاتصال ببوابة الدفع. حاول بعد قليل.',
+  GATEWAY_NOT_CONFIGURED: 'أكمل إعدادات البوابة أولًا: العنوان والمفتاح وسر التوقيع.',
+  INVALID_SECRET_FORMAT: 'القيمة غير صحيحة. المفتاح يبدأ بـ spi_live_ أو spi_test_، وسر التوقيع يبدأ بـ whsec_.',
+  INVALID_URL: 'العنوان غير صحيح. يجب أن يبدأ بـ https://',
 };
 
 const AUTH_MESSAGES: Record<string, string> = {

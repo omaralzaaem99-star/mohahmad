@@ -44,7 +44,11 @@ export default async function ProRequestReview({ params }: { params: Promise<{ i
   const access = await requirePermPage('subscriptions');
   const { id } = await params;
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc('admin_pro_request', { p_request_id: id });
+  const [{ data, error }, { data: storeRow }] = await Promise.all([
+    supabase.rpc('admin_pro_request', { p_request_id: id }),
+    supabase.from('store_settings').select('online_payment_active').single(),
+  ]);
+  const onlineActive = !!(storeRow as { online_payment_active?: boolean } | null)?.online_payment_active;
   if (error || !data) notFound();
   const r = data as Review;
   const q = r.request;
@@ -95,6 +99,11 @@ export default async function ProRequestReview({ params }: { params: Promise<{ i
           {q.status === 'pending_payment' && r.customer ? (
             <>
               <Section title="تأكيد استلام المبلغ وتفعيل الاشتراك">
+                {onlineActive ? (
+                  <p className="mb-3 rounded-lg bg-gold-soft px-3 py-2 text-[13px]">
+                    الدفع الإلكتروني مفعّل: يتفعّل هذا الطلب تلقائيًا حين يدفع الزبون عبر SwiftPay. أكّد يدويًا فقط إن استلمت المبلغ نقدًا فعلًا، حتى لا يُحصَّل مرتين.
+                  </p>
+                ) : null}
                 {r.proposed ? (
                   <p className="mb-3 text-[14px]">
                     {r.proposed.extends_active ? 'الاشتراك فعال: تُضاف المدة إلى تاريخ انتهائه.' : 'يبدأ الاشتراك من لحظة التفعيل.'}
@@ -126,7 +135,7 @@ export default async function ProRequestReview({ params }: { params: Promise<{ i
             <Section title="الدفع والتفعيل">
               <dl className="space-y-2 text-[14px]">
                 <div className="flex justify-between"><dt className="text-muted">المبلغ المستلم</dt><dd>{formatIQD(q.paid_amount_iqd)}</dd></div>
-                <div className="flex justify-between"><dt className="text-muted">أكده</dt><dd>{q.decided_by_name ?? '—'}</dd></div>
+                <div className="flex justify-between"><dt className="text-muted">أكده</dt><dd>{q.decided_by_name ?? (q.decided_at ? 'تلقائيًا — دفع إلكتروني SwiftPay' : '—')}</dd></div>
                 <div className="flex justify-between"><dt className="text-muted">تاريخ التفعيل</dt><dd>{formatDateTime(q.decided_at)}</dd></div>
                 <div className="flex justify-between"><dt className="text-muted">الفترة</dt><dd>{formatDate(q.period_start)} — {formatDate(q.period_end)}</dd></div>
                 {q.payment_note ? <div className="flex justify-between"><dt className="text-muted">ملاحظة</dt><dd>{q.payment_note}</dd></div> : null}

@@ -64,6 +64,7 @@ export function Sidebar({
         { href: '/reports', label: 'التقارير', perm: 'reports' },
         role === 'admin' ? { href: '/staff', label: 'الموظفون والصلاحيات' } : { href: '/staff', label: 'حسابي وكلمة المرور' },
         { href: '/settings', label: 'الإعدادات', perm: 'settings' },
+        { href: '/payments', label: 'بوابة الدفع SwiftPay', perm: 'admin' },
         { href: '/activity', label: 'سجل النشاط', perm: 'admin' },
       ],
     },
