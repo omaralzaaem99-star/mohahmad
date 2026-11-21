@@ -74,14 +74,21 @@ export function CategoryTile({ category, onPress, wide }: { category: Category; 
 /** اختصار خدمة في الرئيسية: أيقونة في مربع ملون واسم قصير تحتها */
 export function ServiceShortcut({ category, onPress }: { category: Category; onPress: () => void }) {
   const c = useColors();
-  const col = categoryColors(category, c.primary);
+  const tint = category.tint && /^#[0-9A-Fa-f]{6}$/.test(category.tint) ? category.tint : c.primary;
+  return <ShortcutTile label={category.name} icon={(category.icon as IconName) ?? 'albums-outline'} tint={tint} onPress={onPress} />;
+}
+
+/** أيقونة في شبكة «الخدمات» بالرئيسية — نفس الشكل للأقسام ولحكايتي */
+export function ShortcutTile({ label, icon, tint, onPress }: { label: string; icon: IconName; tint: string; onPress: () => void }) {
+  const fg = inkOnPaper(tint);
+  const bg = mix(fg, '#FFFFFF', 0.88);
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={category.name} onPress={onPress} style={({ pressed }) => [styles.shortcut, { opacity: pressed ? 0.7 : 1 }]}>
-      <View style={[styles.shortcutIcon, { backgroundColor: col.bg }]}>
-        <Ionicons name={(category.icon as IconName) ?? 'albums-outline'} size={26} color={col.fg} />
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.shortcut, { opacity: pressed ? 0.7 : 1 }]}>
+      <View style={[styles.shortcutIcon, { backgroundColor: bg }]}>
+        <Ionicons name={icon} size={26} color={fg} />
       </View>
       <AppText variant="label" align="center" numberOfLines={2} style={{ fontSize: 12.5, lineHeight: 18 }}>
-        {category.name}
+        {label}
       </AppText>
     </Pressable>
   );

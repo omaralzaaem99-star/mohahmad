@@ -8,7 +8,7 @@ import { Screen } from '@/components/Screen';
 import { AppText, LtrText } from '@/components/AppText';
 import { IconButton } from '@/components/Button';
 import { PrinterHero } from '@/components/PrinterHero';
-import { ProductCard, ServiceShortcut } from '@/components/CatalogCards';
+import { ProductCard, ServiceShortcut, ShortcutTile } from '@/components/CatalogCards';
 import { CartButton, Logo } from '@/components/Misc';
 import { SectionTitle } from '@/components/Sheet';
 import { StatusStamp } from '@/components/Ticket';
@@ -40,6 +40,9 @@ export default function Home() {
   const notifications = useNotifications();
   const pro = useProPricing();
   const story = useStoryPage();
+  // حكايتي: أيقونة في «الخدمات» + البطاقة تحت الطباعة، فقط عندما يفتحه المكتب وفيه باكيج
+  const storyPage = story.data?.settings.is_open && story.data.packages.length ? story.data : null;
+  const storyOpen = storyPage !== null;
   const [slide, setSlide] = useState(0);
   const unread = notifications.data?.filter((n) => !n.read_at).length ?? 0;
   const activeOrder = orders.data?.find((o) => !FINISHED.includes(o.status));
@@ -104,9 +107,12 @@ export default function Home() {
           <ErrorState error={categories.error} onRetry={categories.refetch} />
         ) : (
           <View style={styles.grid}>
-            {categories.data?.slice(0, 8).map((cat) => (
+            {categories.data?.slice(0, storyOpen ? 7 : 8).map((cat) => (
               <ServiceShortcut key={cat.id} category={cat} onPress={() => openCategory(cat)} />
             ))}
+            {storyPage ? (
+              <ShortcutTile label={storyPage.settings.title} icon="book" tint={c.accentFill} onPress={() => router.push('/hikayati')} />
+            ) : null}
           </View>
         )}
       </View>
@@ -115,10 +121,10 @@ export default function Home() {
       <PrinterHero onPress={() => router.push('/print')} />
 
       {/* حكايتي: يظهر فقط عندما يفتحه المكتب */}
-      {story.data?.settings.is_open && story.data.packages.length ? (
+      {storyPage ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={story.data.settings.title}
+          accessibilityLabel={storyPage.settings.title}
           onPress={() => router.push('/hikayati')}
           style={({ pressed }) => [styles.story, { backgroundColor: c.primaryDeep, opacity: pressed ? 0.92 : 1 }]}
         >
@@ -126,13 +132,13 @@ export default function Home() {
             <Ionicons name="book" size={22} color={c.onAccent} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            <AppText variant="heading" tone="inverse">{story.data.settings.title}</AppText>
+            <AppText variant="heading" tone="inverse">{storyPage.settings.title}</AppText>
             <AppText variant="caption" color="rgba(255,255,255,0.86)" numberOfLines={2}>
-              {story.data.settings.tagline ?? 'قصة مطبوعة بطلها طفلك'}
+              {storyPage.settings.tagline ?? 'قصة مطبوعة بطلها طفلك'}
             </AppText>
           </View>
           <AppText variant="label" color={c.accentFill}>
-            {formatIQD(Math.min(...story.data.packages.map((p) => p.price_iqd)))}
+            {formatIQD(Math.min(...storyPage.packages.map((p) => p.price_iqd)))}
           </AppText>
           <Ionicons name="chevron-back" size={18} color="rgba(255,255,255,0.7)" />
         </Pressable>
