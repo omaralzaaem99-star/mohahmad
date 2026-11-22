@@ -157,3 +157,14 @@ cd apps/mobile && npx eas init && npm run build:dev:android   # .env وeas.json 
 - 2026-11-21: طُبّقت migration 16 على Supabase وتحققنا منها: صف الإعدادات (مقفل is_open=false)، باكيج 35,000، حاوية story-previews خاصة،
   place_order وPro معدّلتان، 8 سياسات جداول + 3 سياسات تخزين، story_requests في realtime، 4 RPCs.
   لإظهار القسم للزبائن: من اللوحة /admin/hikayati/content فعّل «القسم مفتوح».
+- 1.3.1 (versionCode 8): أيقونة «حكايتي» في شبكة «الخدمات» أعلى الرئيسية مع بقاء البطاقة السفلية. sha256 418c0b68…
+
+## 2026-11-22 — باكيج الأغنية (فلاش ميموري) ونماذج PDF/فيديو
+- القرار: باكيج منفصل بسعره من اللوحة تروّج له فقرة تسويقية، ونماذج PDF/فيديو لكل باكيج في الصفحة، وملفات طلب بعناوين (كتاب القصة / كتاب الألعاب / الستيكرات / فيديو الأغنية / الغلاف).
+- migration 20261122000017_hikayati_files (طُبّقت وتحققنا منها): حاوية `story-samples` عامة (50MB، pdf/jpeg/png/webp/mp4، الرفع بصلاحية content وبمسار samples|covers|promo/uuid)،
+  أعمدة الفقرة التسويقية في `story_settings` (promo_enabled/title/body/image_path/package_id مع قيد الجاهزية)،
+  `story_samples`: kind (image/pdf/video) وlabel وpackage_id وcover_path وsize_bytes وقيد يطابق النوع مع الامتداد،
+  `story-previews` تقبل mp4، `story_preview_files.label`، و`story_add_preview_file(…, p_label)` + `story_label_preview_file`. اختبارات DB: 300 ناجح.
+- اللوحة (patch13، dpl_D9asyR9m88Gux88vqoqfUeGm6hH8، READY): محرر «الفقرة التسويقية»، رفع نماذج PDF/فيديو مع غلاف وربط بالباكيج، عناوين لملفات الطلب وتعديلها، قبول فيديو mp4.
+- التطبيق 1.4.0 (versionCode 9): الفقرة التسويقية بزر «اطلب»، نماذج أفقية 3:4 (PDF بعارض داخلي، الفيديو في المتصفح)، «شاهد نماذج من هذا الباكيج» تحت كل باكيج،
+  ملفات الطلب بعناوين وفيديو الأغنية برابط موقّع، و«حكايتي» كقسم في تبويب «الأقسام».
