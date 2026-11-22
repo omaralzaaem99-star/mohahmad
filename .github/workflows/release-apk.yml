@@ -1,0 +1,61 @@
+# ينشر ملف APK كإصدار (Release) في GitHub.
+# التطبيق يُبنى ويُوقَّع خارج GitHub (مفتاح التوقيع لا يُرفع هنا)، ثم يُشغَّل هذا الملف
+# برابط الملف وبصمته sha256، فيُنزّله ويتحقق من البصمة وينشره مرفقًا بالإصدار.
+name: Release APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: رابط تحميل ملف APK
+        required: true
+      tag:
+        description: رقم الإصدار، مثل v1.4.0
+        required: true
+      sha256:
+        description: بصمة sha256 المتوقعة للملف
+        required: true
+      notes:
+        description: ملاحظات الإصدار
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      APK_URL: ${{ inputs.url }}
+      TAG: ${{ inputs.tag }}
+      SHA: ${{ inputs.sha256 }}
+      NOTES: ${{ inputs.notes }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check inputs
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "رقم إصدار غير صالح: $TAG"; exit 1; }
+          [[ "$SHA" =~ ^[0-9a-f]{64}$ ]] || { echo "بصمة غير صالحة"; exit 1; }
+          [[ "$APK_URL" =~ ^https:// ]] || { echo "الرابط يجب أن يبدأ بـ https"; exit 1; }
+
+      - name: Download APK
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 --retry-delay 5 -o "retaj-${TAG#v}.apk" "$APK_URL"
+          ls -l "retaj-${TAG#v}.apk"
+
+      - name: Verify sha256
+        run: echo "$SHA  retaj-${TAG#v}.apk" | sha256sum -c -
+
+      - name: Publish release
+        run: |
+          set -euo pipefail
+          printf '%s\n\nsha256: `%s`\n' "$NOTES" "$SHA" > notes.md
+          gh release create "$TAG" "retaj-${TAG#v}.apk" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "مكتب ريتاج ${TAG#v}" \
+            --notes-file notes.md
