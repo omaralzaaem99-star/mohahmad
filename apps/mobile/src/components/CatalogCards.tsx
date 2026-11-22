@@ -17,35 +17,64 @@ function categoryColors(category: Category, fallback: string) {
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
+/** صف في صفحة الأقسام (للأقسام ولحكايتي): أيقونة ملونة، الاسم، ووصف قصير */
+export function CategoryRow({
+  label,
+  description,
+  icon,
+  tint,
+  onPress,
+}: {
+  label: string;
+  description?: string | null;
+  icon: IconName;
+  tint: string;
+  onPress: () => void;
+}) {
+  const c = useColors();
+  const fg = inkOnPaper(tint);
+  const bg = mix(fg, '#FFFFFF', 0.88);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={description ?? undefined}
+      onPress={onPress}
+      style={({ pressed }) => [styles.rowTile, paperShadow, { backgroundColor: pressed ? c.raised : c.sheet }]}
+    >
+      <View style={[styles.iconWrap, { backgroundColor: bg, marginBottom: 0 }]}>
+        <Ionicons name={icon} size={24} color={fg} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <AppText variant="heading" numberOfLines={1}>
+          {label}
+        </AppText>
+        {description ? (
+          <AppText variant="caption" tone="muted" numberOfLines={2}>
+            {description}
+          </AppText>
+        ) : null}
+      </View>
+      <Ionicons name="chevron-back" size={18} color={c.faint} />
+    </Pressable>
+  );
+}
+
 /** بطاقة قسم في صفحة الأقسام: أيقونة ملونة، الاسم، ووصف قصير */
 export function CategoryTile({ category, onPress, wide }: { category: Category; onPress: () => void; wide?: boolean }) {
   const c = useColors();
   const col = categoryColors(category, c.primary);
   if (wide) {
     // في صفحة الأقسام: صف أفقي كقوائم الهاتف
+    const tint = category.tint && /^#[0-9A-Fa-f]{6}$/.test(category.tint) ? category.tint : c.primary;
     return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={category.name}
-        accessibilityHint={category.description ?? undefined}
+      <CategoryRow
+        label={category.name}
+        description={category.description}
+        icon={(category.icon as IconName) ?? 'albums-outline'}
+        tint={tint}
         onPress={onPress}
-        style={({ pressed }) => [styles.rowTile, paperShadow, { backgroundColor: pressed ? c.raised : c.sheet }]}
-      >
-        <View style={[styles.iconWrap, { backgroundColor: col.bg, marginBottom: 0 }]}>
-          <Ionicons name={(category.icon as IconName) ?? 'albums-outline'} size={24} color={col.fg} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <AppText variant="heading" numberOfLines={1}>
-            {category.name}
-          </AppText>
-          {category.description ? (
-            <AppText variant="caption" tone="muted" numberOfLines={2}>
-              {category.description}
-            </AppText>
-          ) : null}
-        </View>
-        <Ionicons name="chevron-back" size={18} color={c.faint} />
-      </Pressable>
+      />
     );
   }
   return (
