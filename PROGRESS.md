@@ -171,3 +171,7 @@ cd apps/mobile && npx eas init && npm run build:dev:android   # .env وeas.json 
   بُني في Vercel Sandbox (arm64-v8a، release، 6m26s): retaj-1.4.0.apk — 43,359,649 بايت،
   sha256 67c4ebbb45332934b83ca6aa4507c95ba3fc36ff9971e911f2f812b961e157fb، نفس شهادة التوقيع (fac61745…)، يُثبَّت تحديثًا فوق الإصدارات السابقة.
   أُعيد بناؤه من نفس الكود بعد انتهاء رابط التحميل (جلسة البناء لا تحفظ الملف): 43,359,649 بايت، sha256 54e94336f2deb31c52c8c9bca7ea4e92fdacef1e3909400640ccaf7a86f1a33e، نفس الشهادة و1.4.0/9.
+  بناء ثالث 2026-11-23 لرفعه إلى GitHub: sha256 0268f60e534741c9be8008c67505a7ee50c8a3adf2a0744240e24662036cd0f7.
+- نشر الـAPK في GitHub: أُضيف `.github/workflows/release-apk.yml` (تشغيل يدوي بالرابط ورقم الإصدار والبصمة، يتحقق من sha256 ثم ينشئ Release).
+  لم يعمل بعد: كل سير عمل في المستودع يفشل عند البدء (startup_failure، حتى اختبار من سطر واحد) — إعداد Actions/الفوترة في حساب GitHub يحتاج مراجعة.
+  وجلسة Claude لا يُسمح لها بإنشاء Releases مباشرة، فالرفع اليدوي من صفحة Releases هو البديل.
