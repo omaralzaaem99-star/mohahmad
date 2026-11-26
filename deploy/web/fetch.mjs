@@ -4,8 +4,8 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
 const SOURCE = 'https://sb-779bf0wjd2da.vercel.run';
-const WEB = { path: '/web.tgz', sha256: '0c30c448c714edf4161da8715150a5d41675b3379da053b623677b38500b1c5d' };
-const APK = { path: '/retaj-1.4.1.apk', sha256: 'bc6cfea7a751a4d5ac33cbe67d3496342ea127203d7580f31110b74d884017ba' };
+const WEB = { path: '/web.tgz', sha256: 'd55e2541e8ad8c92be6d14177476fc1a1bb4d74f62160f4a441cbb1dad3ad92f' };
+const APK = { path: '/retaj-1.4.2.apk', sha256: '641f741fd036c8a9abc0a071a9c0cff63d7209fde38c2ab4bac8fe6d83a4a550' };
 
 async function download({ path, sha256 }) {
   const res = await fetch(SOURCE + path);

@@ -189,3 +189,20 @@ cd apps/mobile && npx eas init && npm run build:dev:android   # .env وeas.json 
   تحقق متصفح آلي: الرئيسية و/legal/refund و/account تعمل بالعربية RTL وببيانات Supabase الحية، بلا أخطاء JavaScript.
   رابط APK ثابت: https://retaj-web.vercel.app/downloads/retaj-latest.apk (sha256 مطابق). إعداد النشر في `deploy/web/`.
 - جلسة البناء الآن `retaj-build-141b` دائمة (تُحفظ تلقائيًا عند التوقف)، فلا حاجة لرفع الكود كاملًا في البناء القادم.
+
+## 2026-11-27 — التحكم بأقسام التطبيق من الإعدادات، التطبيق 1.4.2، تجهيز متجر Apple
+- migration 20261127000019_app_sections (طُبّقت على Supabase وتحققنا منها): `categories.is_available` و`unavailable_note`،
+  و`story_settings.show_in_app` و`unavailable_note` (نُسخت من is_open حتى لا يتغير السلوك الحالي)، سياسة قراءة الأقسام تشمل صلاحية settings،
+  `admin_save_app_sections(p_sections, p_story)` (صلاحية settings، حد 200 حرف للرسالة، سجل نشاط)، و`place_order` يرفض بـ`SECTION_UNAVAILABLE`
+  أي طلب فيه عنصر من قسم مخفي أو غير متوفر (الطباعة: يكفي قسم طباعة واحد ظاهر ومتوفر). اختبارات DB: 316 ناجح.
+- اللوحة (patch15، dpl_2Ety6nKgEpZY4HzCGpW7wWpDPC4R، READY): الإعدادات ← «أقسام التطبيق»: لكل قسم «ظاهر» و«متوفر» والترتيب
+  ورسالة عند عدم التوفر، وسطر «حكايتي» بنفس المفاتيح.
+- التطبيق 1.4.2 (versionCode 11): المخفي يختفي من الشبكة والأقسام؛ غير المتوفر باهت بعلامة «غير متوفر» ويعرض رسالة المكتب عند الضغط،
+  وفي شاشات الطباعة والملازم والقسم والمنتج والخدمة تنبيه وزر «أضف إلى السلة» معطّل. iOS: آيفون فقط (`supportsTablet: false`).
+  بُني في Vercel Sandbox (arm64-v8a، release، 6m19s): retaj-1.4.2.apk — 43,046,065 بايت،
+  sha256 641f741fd036c8a9abc0a071a9c0cff63d7209fde38c2ab4bac8fe6d83a4a550، نفس شهادة التوقيع (fac61745…).
+- الموقع (dpl_Cvjg2hvhjGXeKRvttuZB3wMLnfaa، READY): نسخة 1.4.2، تحقق متصفح آلي للرئيسية و/legal/privacy و/categories بلا أخطاء JavaScript،
+  و/downloads/retaj-latest.apk مطابق للبصمة.
+- متجر Apple: `docs/app-store.md` (بيانات صفحة المتجر، رابط الخصوصية https://retaj-web.vercel.app/legal/privacy، خصوصية التطبيق،
+  حساب المراجِع بالبريد وكلمة المرور دون أي تجاوز للتحقق، وملاحظات المراجعة بالإنجليزية). ينتظر تفعيل حساب مطوّر Apple لأول بناء iOS.
+- النسخ القديمة من التطبيق تعرض الأقسام كالمعتاد، لكن الخادم يرفض الطلب من القسم الموقوف.

@@ -17,7 +17,7 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier: BUNDLE_ID,
     buildNumber: '7',
-    supportsTablet: true,
+    supportsTablet: false,
     infoPlist: {
       NSPhotoLibraryUsageDescription: 'لاختيار صورة مرجعية للهدية أو صور للطباعة.',
       NSCameraUsageDescription: 'لتصوير المستند أو الصورة التي تريد طباعتها.',
