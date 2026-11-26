@@ -8,6 +8,8 @@ import { Field } from '@/components/Field';
 import { ProductCard } from '@/components/CatalogCards';
 import { CartButton } from '@/components/Misc';
 import { EmptyState, ErrorState, Loading } from '@/components/States';
+import { SectionClosedNotice } from '@/components/SectionClosed';
+import { useSectionClosed } from '@/lib/sections';
 import { useCategories, useEducationMeta, useProducts } from '@/lib/api';
 import { space } from '@/theme/tokens';
 
@@ -15,6 +17,7 @@ export default function Booklets() {
   const cats = useCategories();
   const cat = cats.data?.find((c) => c.kind === 'booklets');
   const meta = useEducationMeta();
+  const closed = useSectionClosed({ kind: 'booklets' });
   const [stageId, setStage] = useState<string | null>(null);
   const [gradeId, setGrade] = useState<string | null>(null);
   const [subjectId, setSubject] = useState<string | null>(null);
@@ -28,6 +31,7 @@ export default function Booklets() {
 
   return (
     <Screen back title={cat?.name ?? 'ملازم وكتب'} subtitle="اختر المرحلة والصف والمادة" right={<CartButton />} refreshing={products.isRefetching} onRefresh={products.refetch}>
+      <SectionClosedNotice closed={closed} />
       <Field label="بحث" value={search} onChangeText={setSearch} placeholder="اسم الملزمة أو المدرس" returnKeyType="search" />
       <View style={{ gap: space.sm }}>
         <AppText variant="label">المرحلة</AppText>

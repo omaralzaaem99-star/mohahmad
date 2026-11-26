@@ -9,14 +9,14 @@ const config: ExpoConfig = {
   name: 'مكتب ريتاج',
   slug: 'retaj-office',
   scheme: 'retaj',
-  version: '1.4.1',
+  version: '1.4.2',
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'light',
   backgroundColor: '#F1F2EE',
   ios: {
     bundleIdentifier: BUNDLE_ID,
-    buildNumber: '6',
+    buildNumber: '7',
     supportsTablet: true,
     infoPlist: {
       NSPhotoLibraryUsageDescription: 'لاختيار صورة مرجعية للهدية أو صور للطباعة.',
@@ -27,7 +27,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: BUNDLE_ID,
-    versionCode: 10,
+    versionCode: 11,
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
       backgroundColor: '#0A1716', // الأيقونة مصممة على الخلفية الداكنة

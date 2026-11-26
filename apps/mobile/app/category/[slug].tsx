@@ -13,12 +13,15 @@ import { useCategories, useProducts, useServices } from '@/lib/api';
 import { useColors } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 import { ProPriceTag } from '@/components/ProPrice';
+import { SectionClosedNotice } from '@/components/SectionClosed';
+import { useSectionClosed } from '@/lib/sections';
 
 export default function CategoryScreen() {
   const c = useColors();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const cats = useCategories();
   const cat = cats.data?.find((x) => x.slug === slug);
+  const closed = useSectionClosed({ categoryId: cat?.id });
   const isServices = cat?.kind === 'reports' || cat?.kind === 'photos';
   const products = useProducts(!isServices ? cat?.id : undefined);
   const services = useServices(cat?.id);
@@ -29,7 +32,7 @@ export default function CategoryScreen() {
   }, [cat?.kind]);
 
   if (cats.isLoading) return <Screen back><Loading /></Screen>;
-  if (!cat) return <Screen back title="القسم"><EmptyState icon="help-circle-outline" title="القسم غير موجود" /></Screen>;
+  if (!cat) return <Screen back title="القسم"><EmptyState icon="pause-circle-outline" title="القسم غير متوفر حاليًا" body="تابعنا، سيعود قريبًا." /></Screen>;
 
   const list = products.data ?? [];
   const pairs: (typeof list)[] = [];
@@ -38,6 +41,7 @@ export default function CategoryScreen() {
 
   return (
     <Screen back title={cat.name} subtitle={cat.description ?? undefined} right={<CartButton />} refreshing={products.isRefetching || services.isRefetching} onRefresh={() => { products.refetch(); services.refetch(); }}>
+      <SectionClosedNotice closed={closed} />
       {/* الخدمات (تقارير، صور معاملات) */}
       {services.isLoading ? <Loading /> : services.error ? <ErrorState error={services.error} onRetry={services.refetch} /> : null}
       {svc.map((s) => (

@@ -1,6 +1,25 @@
-import { Linking } from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
 import { router } from 'expo-router';
 import type { Banner, Category } from '@retaj/shared';
+
+export const SECTION_CLOSED_BODY = 'هذا القسم لا يستقبل طلبات حاليًا. تابعنا، سيعود قريبًا.';
+
+/** رسالة قصيرة تعمل على الجوال والموقع (Alert لا يظهر في متصفح الويب) */
+export function showNotice(title: string, body?: string) {
+  if (Platform.OS === 'web') globalThis.alert?.(body ? `${title}\n\n${body}` : title);
+  else Alert.alert(title, body);
+}
+
+/** رسالة القسم غير المتوفر كما كتبها المكتب في الإعدادات */
+export function showSectionClosed(name: string, note?: string | null) {
+  showNotice(`${name} غير متوفر حاليًا`, note?.trim() || SECTION_CLOSED_BODY);
+}
+
+/** فتح قسم من الشبكة أو الأقسام: غير المتوفر يعرض رسالته بدل الدخول */
+export function openSection(c: Pick<Category, 'kind' | 'slug' | 'name' | 'is_available' | 'unavailable_note'>) {
+  if (c.is_available === false) return showSectionClosed(c.name, c.unavailable_note);
+  openCategory(c);
+}
 
 export function openCategory(c: Pick<Category, 'kind' | 'slug'>) {
   if (c.kind === 'print') router.push('/print');
@@ -14,7 +33,7 @@ export function openBanner(b: Banner, categories: Category[] = []) {
       return router.push('/print');
     case 'category': {
       const c = categories.find((x) => x.slug === b.link_value);
-      if (c) openCategory(c);
+      if (c) openSection(c);
       return;
     }
     case 'product':

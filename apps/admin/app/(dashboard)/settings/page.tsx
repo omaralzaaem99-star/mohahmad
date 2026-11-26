@@ -1,22 +1,79 @@
-import { ORDER_STATUS_LABELS, type OrderStatus, type StoreSettings } from '@retaj/shared';
+import { ORDER_STATUS_LABELS, type Category, type OrderStatus, type StoreSettings, type StorySettings } from '@retaj/shared';
 import { requirePermPage } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { ActionForm, Check, Input, Submit, Textarea } from '@/components/forms';
 import { ImageUpload } from '@/components/ImageUpload';
-import { Notice, PageHeader, Section } from '@/components/ui';
-import { saveLegal, saveSettings } from './actions';
+import { Notice, PageHeader, Pill, Section } from '@/components/ui';
+import { saveLegal, saveSections, saveSettings } from './actions';
 
 const CANCELLABLE: OrderStatus[] = ['pending_review', 'awaiting_customer_approval', 'confirmed'];
 
 export default async function SettingsPage() {
   await requirePermPage('settings');
   const supabase = await createClient();
-  const { data } = await supabase.from('store_settings').select('*').single();
+  const [{ data }, { data: cats }, { data: story }, { count: storyPackages }] = await Promise.all([
+    supabase.from('store_settings').select('*').single(),
+    supabase.from('categories').select('*').order('sort'),
+    supabase.from('story_settings').select('*').single(),
+    supabase.from('story_packages').select('id', { count: 'exact', head: true }).eq('is_active', true),
+  ]);
   const s = data as StoreSettings;
+  const st = story as StorySettings | null;
 
   return (
     <>
       <PageHeader title="إعدادات المكتب" subtitle="تنعكس على التطبيق مباشرة: الاسم والشعار والألوان والتواصل وساعات العمل" />
+      <Section title="أقسام التطبيق" className="mb-6">
+        <p className="mb-3 text-[13px] leading-6 text-muted">
+          <b className="font-semibold text-ink-text">ظاهر</b>: يظهر القسم في «الخدمات» و«الأقسام» في التطبيق والموقع. ·{' '}
+          <b className="font-semibold text-ink-text">متوفر</b>: يستقبل طلبات. عند إيقافه يبقى القسم ظاهرًا باهتًا مع «غير متوفر»، وتظهر رسالتك للزبون عند الضغط عليه، ويرفض الخادم أي طلب منه.
+        </p>
+        <ActionForm action={saveSections} className="space-y-3">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] text-[14px]">
+              <thead>
+                <tr className="border-b border-rule text-right text-[12px] text-muted">
+                  <th className="py-2 font-medium">القسم</th>
+                  <th className="py-2 font-medium">ظاهر</th>
+                  <th className="py-2 font-medium">متوفر</th>
+                  <th className="w-20 py-2 font-medium">الترتيب</th>
+                  <th className="py-2 font-medium">رسالة عند عدم التوفر</th>
+                </tr>
+              </thead>
+              <tbody>
+                {((cats ?? []) as Category[]).map((c) => (
+                  <tr key={c.id} className="border-b border-rule align-middle">
+                    <td className="py-2 pe-3">
+                      <input type="hidden" name="section_id" value={c.id} />
+                      <span className="font-medium">{c.name}</span>{' '}
+                      <SectionPill visible={c.is_visible} available={c.is_available} />
+                    </td>
+                    <td className="py-2"><Check label="ظاهر" name={`vis_${c.id}`} defaultChecked={c.is_visible} /></td>
+                    <td className="py-2"><Check label="متوفر" name={`avail_${c.id}`} defaultChecked={c.is_available} /></td>
+                    <td className="py-2 pe-3"><input name={`sort_${c.id}`} type="number" defaultValue={c.sort} className="field" dir="ltr" aria-label={`ترتيب ${c.name}`} /></td>
+                    <td className="py-2"><input name={`note_${c.id}`} defaultValue={c.unavailable_note ?? ''} maxLength={200} placeholder="مثال: يعود قريبًا" className="field" aria-label={`رسالة ${c.name}`} /></td>
+                  </tr>
+                ))}
+                {st ? (
+                  <tr className="align-middle">
+                    <td className="py-2 pe-3">
+                      <input type="hidden" name="story_row" value="1" />
+                      <span className="font-medium">{st.title}</span>{' '}
+                      <SectionPill visible={st.show_in_app} available={st.is_open} />
+                      {!storyPackages ? <span className="block text-[12px] text-muted">لا يظهر حتى تضيف باكيجًا فعّالًا من «حكايتي»</span> : null}
+                    </td>
+                    <td className="py-2"><Check label="ظاهر" name="story_vis" defaultChecked={st.show_in_app} /></td>
+                    <td className="py-2"><Check label="متوفر" name="story_open" defaultChecked={st.is_open} /></td>
+                    <td className="py-2 pe-3 text-[12px] text-muted">آخر الشبكة</td>
+                    <td className="py-2"><input name="story_note" defaultValue={st.unavailable_note ?? ''} maxLength={200} placeholder="مثال: يعود بعد العيد" className="field" aria-label="رسالة حكايتي" /></td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
+          <Submit>حفظ الأقسام</Submit>
+        </ActionForm>
+      </Section>
       <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
         <Section title="الهوية والتواصل">
           <ActionForm action={saveSettings} className="space-y-4">
@@ -111,4 +168,9 @@ export default async function SettingsPage() {
       </div>
     </>
   );
+}
+
+function SectionPill({ visible, available }: { visible: boolean; available: boolean }) {
+  if (!visible) return <Pill>مخفي</Pill>;
+  return available ? <Pill tone="success">يعمل</Pill> : <Pill tone="attention">غير متوفر</Pill>;
 }

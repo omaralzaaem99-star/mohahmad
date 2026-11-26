@@ -5,7 +5,7 @@ import { CategoryRow, CategoryTile } from '@/components/CatalogCards';
 import { CartButton } from '@/components/Misc';
 import { ErrorState, Loading } from '@/components/States';
 import { useCategories, useStoryPage } from '@/lib/api';
-import { openCategory } from '@/lib/nav';
+import { openSection, showSectionClosed } from '@/lib/nav';
 import { useColors } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 
@@ -13,8 +13,10 @@ export default function Categories() {
   const c = useColors();
   const { data, isLoading, error, refetch, isRefetching } = useCategories();
   const story = useStoryPage();
-  // حكايتي يظهر كقسم فقط عندما يفتحه المكتب وفيه باكيج
-  const storyPage = story.data?.settings.is_open && story.data.packages.length ? story.data : null;
+  // حكايتي: يظهر حين يُظهره المكتب وفيه باكيج، وباهتًا برسالته إن أوقف الطلبات
+  const ss = story.data?.settings;
+  const storyPage = ss && (ss.show_in_app ?? ss.is_open) && story.data!.packages.length ? story.data! : null;
+  const storyClosed = storyPage ? !storyPage.settings.is_open : false;
   const refresh = () => {
     refetch();
     story.refetch();
@@ -28,7 +30,7 @@ export default function Categories() {
       ) : (
         <View style={{ gap: space.md }}>
           {data?.map((cat) => (
-            <CategoryTile key={cat.id} category={cat} wide onPress={() => openCategory(cat)} />
+            <CategoryTile key={cat.id} category={cat} wide onPress={() => openSection(cat)} />
           ))}
           {storyPage ? (
             <CategoryRow
@@ -36,7 +38,10 @@ export default function Categories() {
               description={storyPage.settings.tagline ?? 'قصة مطبوعة بطلها طفلك'}
               icon="book"
               tint={c.accentFill}
-              onPress={() => router.push('/hikayati')}
+              unavailable={storyClosed}
+              onPress={() =>
+                storyClosed ? showSectionClosed(storyPage.settings.title, storyPage.settings.unavailable_note) : router.push('/hikayati')
+              }
             />
           ) : null}
         </View>

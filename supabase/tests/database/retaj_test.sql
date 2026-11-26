@@ -1141,6 +1141,64 @@ select tests.throws($$insert into public.story_samples (image_path, kind) values
   '%row-level security%', 'customers cannot add samples');
 select tests.logout();
 
+-- أقسام التطبيق: «ظاهر» و«متوفر» من الإعدادات (19)
+select id as cat_booklets from public.categories where kind = 'booklets' \gset
+select id as cat_print from public.categories where kind = 'print' \gset
+select tests.login(:A);
+select tests.throws(format($$select public.admin_save_app_sections('[{"id":"%s","is_available":false}]')$$, :'cat_booklets'), '%FORBIDDEN%', 'customers cannot change app sections');
+select tests.logout();
+select tests.login(:C);
+select tests.throws(format($$select public.admin_save_app_sections('[{"id":"%s","is_available":false}]')$$, :'cat_booklets'), '%FORBIDDEN%', 'catalog staff without settings permission cannot change app sections');
+select tests.logout();
+select tests.login(:X);
+select public.admin_save_app_sections(jsonb_build_array(jsonb_build_object('id', :'cat_booklets', 'is_visible', true, 'is_available', false, 'unavailable_note', '  نجهز ملازم الفصل الثاني  ', 'sort', 2)));
+select tests.check((select not is_available and is_visible and unavailable_note = 'نجهز ملازم الفصل الثاني' from public.categories where id = :'cat_booklets'), 'admin marks a section unavailable with a trimmed note');
+select tests.check(exists (select 1 from public.activity_logs where action = 'app_sections.save'), 'section changes are logged');
+select tests.throws(format($$select public.admin_save_app_sections('[{"id":"%s","unavailable_note":"%s"}]')$$, :'cat_booklets', repeat('ن', 201)), '%categories_unavailable_note_len%', 'unavailable note is limited to 200 characters');
+select tests.logout();
+select tests.login(:A);
+select tests.check((select not is_available and unavailable_note is not null from public.categories where id = :'cat_booklets'), 'customers see that a section is unavailable and why');
+select tests.throws(format($$select public.place_order('{"idempotency_key":"19191919-0000-0000-0000-000000000001","fulfillment":"pickup","items":[{"kind":"product","product_id":"%s","quantity":1}]}')$$, :'booklet_id'),
+  '%SECTION_UNAVAILABLE%', 'orders from an unavailable section are refused');
+select tests.check(not exists (select 1 from public.orders where idempotency_key = '19191919-0000-0000-0000-000000000001'), 'a refused order leaves no rows behind');
+select tests.logout();
+select tests.login(:X);
+select public.admin_save_app_sections(jsonb_build_array(jsonb_build_object('id', :'cat_booklets', 'is_visible', false, 'is_available', true)));
+select tests.logout();
+select tests.login(:A);
+select tests.check(not exists (select 1 from public.categories where id = :'cat_booklets'), 'a hidden section disappears for customers');
+select tests.throws(format($$select public.place_order('{"idempotency_key":"19191919-0000-0000-0000-000000000002","fulfillment":"pickup","items":[{"kind":"product","product_id":"%s","quantity":1}]}')$$, :'booklet_id'),
+  '%SECTION_UNAVAILABLE%', 'orders from a hidden section are refused');
+insert into public.order_files (path, original_name, mime_type, size_bytes)
+values ('aaaaaaaa-0000-0000-0000-000000000001/f19/notes.pdf', 'notes.pdf', 'application/pdf', 90000)
+returning id as file19 \gset
+select tests.logout();
+select tests.login(:X);
+select public.admin_save_app_sections(jsonb_build_array(
+  jsonb_build_object('id', :'cat_booklets', 'is_visible', true, 'is_available', true),
+  jsonb_build_object('id', :'cat_print', 'is_visible', true, 'is_available', false)));
+select tests.logout();
+select tests.login(:A);
+select tests.throws(format($$select public.place_order('{"idempotency_key":"19191919-0000-0000-0000-000000000003","fulfillment":"pickup","items":[{"kind":"print","file_id":"%s","print_config":{"paper_size":"A4","color_mode":"bw","sides":"single","paper_type":"normal","copies":1}}]}')$$, :'file19'),
+  '%SECTION_UNAVAILABLE%', 'print orders are refused while printing is unavailable');
+select tests.check((public.place_order(jsonb_build_object('idempotency_key', '19191919-0000-0000-0000-000000000004', 'fulfillment', 'pickup',
+  'items', jsonb_build_array(jsonb_build_object('kind', 'product', 'product_id', :'booklet_id', 'quantity', 1)))) ->> 'order_id') is not null,
+  'other sections keep taking orders');
+select tests.throws($$update public.story_settings set show_in_app = false where id$$, '%permission denied%', 'customers cannot hide حكايتي');
+select tests.logout();
+select tests.login(:X);
+select public.admin_save_app_sections(jsonb_build_array(jsonb_build_object('id', :'cat_print', 'is_available', true)),
+  jsonb_build_object('show_in_app', true, 'is_open', false, 'unavailable_note', 'يعود بعد العيد'));
+select tests.check((select show_in_app and not is_open and unavailable_note = 'يعود بعد العيد' from public.story_settings where id), 'admin shows حكايتي as unavailable with a note');
+select tests.check((select is_available from public.categories where id = :'cat_print'), 'printing is available again');
+select tests.logout();
+select tests.login(:A);
+select tests.check((public.place_order(jsonb_build_object('idempotency_key', '19191919-0000-0000-0000-000000000005', 'fulfillment', 'pickup',
+  'items', jsonb_build_array(jsonb_build_object('kind', 'print', 'file_id', :'file19', 'print_config',
+    jsonb_build_object('paper_size', 'A4', 'color_mode', 'bw', 'sides', 'single', 'paper_type', 'normal', 'copies', 1))))) ->> 'order_id') is not null,
+  'print orders work again once printing is available');
+select tests.logout();
+
 -- ---------------------------------------------------------------------
 -- النتيجة
 -- ---------------------------------------------------------------------

@@ -16,6 +16,8 @@ import { AttachFiles } from '@/components/AttachFiles';
 import { ErrorState, Loading, EmptyState } from '@/components/States';
 import { stockState } from '@/components/CatalogCards';
 import { ProPriceBlock, ProPriceTag } from '@/components/ProPrice';
+import { SectionClosedNotice } from '@/components/SectionClosed';
+import { useSectionClosed } from '@/lib/sections';
 import { useEducationMeta, useProduct } from '@/lib/api';
 import { useCart } from '@/lib/cart';
 import { publicImageUrl } from '@/lib/supabase';
@@ -42,6 +44,7 @@ export default function ProductScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const p = q.data;
+  const closed = useSectionClosed({ categoryId: p?.category_id });
   const variants = useMemo(() => (p?.product_variants ?? []).filter((v) => v.is_active).sort((a, b) => a.sort - b.sort), [p]);
   const variant = variants.find((v) => v.id === variantId) ?? null;
   const images = useMemo(
@@ -96,6 +99,7 @@ export default function ProductScreen() {
       right={<CartButton />}
       footer={
         <>
+          <SectionClosedNotice closed={closed} />
           {error ? <Notice tone="danger" icon="alert-circle-outline">{error}</Notice> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
             <View style={{ flex: 1 }}>
@@ -107,7 +111,7 @@ export default function ProductScreen() {
               </AppText>
               <ProPriceTag item={proItem} unit={unit} quantity={qty} />
             </View>
-            <Button title="أضف إلى السلة" icon="bag-add-outline" full={false} onPress={addToCart} disabled={stock === 'out' && !p.has_variants} />
+            <Button title="أضف إلى السلة" icon="bag-add-outline" full={false} onPress={addToCart} disabled={!!closed || (stock === 'out' && !p.has_variants)} />
           </View>
         </>
       }

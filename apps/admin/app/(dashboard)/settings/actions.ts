@@ -67,3 +67,34 @@ export async function saveLegal(_: ActionState, fd: FormData): Promise<ActionSta
     return bump ? 'تم الحفظ ورفع نسخة الشروط. سيُطلب من الزبائن الموافقة مجددًا.' : 'تم حفظ النصوص.';
   });
 }
+
+/** أقسام التطبيق: «ظاهر» و«متوفر» ورسالة عدم التوفر والترتيب، و«حكايتي» بنفس المفتاحين */
+export async function saveSections(_: ActionState, fd: FormData): Promise<ActionState> {
+  return run(async () => {
+    await assertPerm('settings');
+    const ids = fd.getAll('section_id').filter((v): v is string => typeof v === 'string');
+    const sections = ids.map((id) => {
+      const note = str(fd, `note_${id}`);
+      if (note.length > 200) throw new ActionError('رسالة عدم التوفر 200 حرف كحد أقصى.');
+      const sort = Number(str(fd, `sort_${id}`));
+      return {
+        id,
+        is_visible: bool(fd, `vis_${id}`),
+        is_available: bool(fd, `avail_${id}`),
+        unavailable_note: note,
+        sort: Number.isFinite(sort) ? Math.trunc(sort) : 0,
+      };
+    });
+    const storyNote = str(fd, 'story_note');
+    if (storyNote.length > 200) throw new ActionError('رسالة عدم التوفر 200 حرف كحد أقصى.');
+    const story = fd.has('story_row')
+      ? { show_in_app: bool(fd, 'story_vis'), is_open: bool(fd, 'story_open'), unavailable_note: storyNote }
+      : null;
+    const supabase = await createClient();
+    check(await supabase.rpc('admin_save_app_sections', { p_sections: sections, p_story: story }));
+    revalidatePath('/settings');
+    revalidatePath('/catalog');
+    revalidatePath('/hikayati/content');
+    return 'تم حفظ الأقسام. يظهر التغيير في التطبيق والموقع خلال دقائق.';
+  });
+}

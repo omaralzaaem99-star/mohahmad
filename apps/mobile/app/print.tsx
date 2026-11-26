@@ -35,6 +35,9 @@ import { uuid } from '@/lib/uuid';
 import { useColors } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 import { ProPriceBlock } from '@/components/ProPrice';
+import { SectionClosedNotice } from '@/components/SectionClosed';
+import { showSectionClosed } from '@/lib/nav';
+import { useSectionClosed } from '@/lib/sections';
 
 interface Job {
   id: string;
@@ -77,6 +80,7 @@ export default function PrintScreen() {
   const settings = useStoreSettings();
   const rulesQ = usePrintRules();
   const addToCart = useCart((s) => s.add);
+  const closed = useSectionClosed({ kind: 'print' });
   const [jobs, setJobs] = useState<Job[]>([]);
   const cancels = useRef(new Map<string, () => void>());
   const [preview, setPreview] = useState<Job | null>(null);
@@ -107,6 +111,7 @@ export default function PrintScreen() {
   };
 
   const pick = async () => {
+    if (closed) return showSectionClosed(closed.name, closed.note);
     if (!requireAuth('/print')) return;
     const room = maxFiles - jobs.length;
     if (room <= 0) {
@@ -194,11 +199,12 @@ export default function PrintScreen() {
               </AppText>
               <AppText variant="number">{anyQuote ? (total ? `${formatIQD(total)} + مراجعة` : 'يحدد بعد المراجعة') : formatIQD(total)}</AppText>
             </View>
-            <Button title="أضف إلى السلة" icon="bag-add-outline" onPress={addAll} disabled={busy} />
+            <Button title="أضف إلى السلة" icon="bag-add-outline" onPress={addAll} disabled={busy || !!closed} />
           </>
         ) : undefined
       }
     >
+      <SectionClosedNotice closed={closed} />
       {!session ? (
         <EmptyState
           icon="cloud-upload-outline"

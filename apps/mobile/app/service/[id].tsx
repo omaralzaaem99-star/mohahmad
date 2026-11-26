@@ -15,6 +15,8 @@ import { useService } from '@/lib/api';
 import { useCart } from '@/lib/cart';
 import { space } from '@/theme/tokens';
 import { ProPriceBlock, ProPriceTag } from '@/components/ProPrice';
+import { SectionClosedNotice } from '@/components/SectionClosed';
+import { useSectionClosed } from '@/lib/sections';
 
 export default function ServiceScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -29,6 +31,7 @@ export default function ServiceScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const s = q.data;
+  const closed = useSectionClosed({ categoryId: s?.category_id });
   const groups = useMemo(() => {
     const m = new Map<string, { label: string; options: ServiceOption[] }>();
     for (const o of (s?.service_options ?? []).filter((x) => x.is_visible).sort((a, b) => a.sort - b.sort)) {
@@ -87,6 +90,7 @@ export default function ServiceScreen() {
       right={<CartButton />}
       footer={
         <>
+          <SectionClosedNotice closed={closed} />
           {error ? <Notice tone="danger" icon="alert-circle-outline">{error}</Notice> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
             <View style={{ flex: 1 }}>
@@ -98,7 +102,7 @@ export default function ServiceScreen() {
               </AppText>
               <ProPriceTag item={proItem} unit={unit} quantity={qty} />
             </View>
-            <Button title="أضف إلى السلة" icon="bag-add-outline" full={false} onPress={submit} />
+            <Button title="أضف إلى السلة" icon="bag-add-outline" full={false} onPress={submit} disabled={!!closed} />
           </View>
         </>
       }

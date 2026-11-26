@@ -16,7 +16,7 @@ import { ErrorState, Loading } from '@/components/States';
 import { useBanners, useCategories, useFeaturedProducts, useMyOrders, useNotifications, useProPricing, useStoreSettings, useStoryPage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { officeStatus } from '@/lib/hours';
-import { openBanner, openCategory } from '@/lib/nav';
+import { openBanner, openSection, showSectionClosed } from '@/lib/nav';
 import { publicImageUrl } from '@/lib/supabase';
 import { useColors } from '@/theme/theme';
 import { paperShadow, radius, space } from '@/theme/tokens';
@@ -40,9 +40,12 @@ export default function Home() {
   const notifications = useNotifications();
   const pro = useProPricing();
   const story = useStoryPage();
-  // حكايتي: أيقونة في «الخدمات» + البطاقة تحت الطباعة، فقط عندما يفتحه المكتب وفيه باكيج
-  const storyPage = story.data?.settings.is_open && story.data.packages.length ? story.data : null;
-  const storyOpen = storyPage !== null;
+  // حكايتي: أيقونة في «الخدمات» حين يُظهرها المكتب وفيها باكيج (باهتة إن أوقف الطلبات)،
+  // والبطاقة الكبيرة تحت الطباعة فقط حين تستقبل طلبات
+  const ss = story.data?.settings;
+  const storyPage = ss && (ss.show_in_app ?? ss.is_open) && story.data!.packages.length ? story.data! : null;
+  const storyClosed = storyPage ? !storyPage.settings.is_open : false;
+  const openStory = () => (storyClosed ? showSectionClosed(storyPage!.settings.title, storyPage!.settings.unavailable_note) : router.push('/hikayati'));
   const [slide, setSlide] = useState(0);
   const unread = notifications.data?.filter((n) => !n.read_at).length ?? 0;
   const activeOrder = orders.data?.find((o) => !FINISHED.includes(o.status));
@@ -107,11 +110,11 @@ export default function Home() {
           <ErrorState error={categories.error} onRetry={categories.refetch} />
         ) : (
           <View style={styles.grid}>
-            {categories.data?.slice(0, storyOpen ? 7 : 8).map((cat) => (
-              <ServiceShortcut key={cat.id} category={cat} onPress={() => openCategory(cat)} />
+            {categories.data?.slice(0, storyPage ? 7 : 8).map((cat) => (
+              <ServiceShortcut key={cat.id} category={cat} onPress={() => openSection(cat)} />
             ))}
             {storyPage ? (
-              <ShortcutTile label={storyPage.settings.title} icon="book" tint={c.accentFill} onPress={() => router.push('/hikayati')} />
+              <ShortcutTile label={storyPage.settings.title} icon="book" tint={c.accentFill} unavailable={storyClosed} onPress={openStory} />
             ) : null}
           </View>
         )}
@@ -120,8 +123,8 @@ export default function Home() {
       {/* الطباعة */}
       <PrinterHero onPress={() => router.push('/print')} />
 
-      {/* حكايتي: يظهر فقط عندما يفتحه المكتب */}
-      {storyPage ? (
+      {/* حكايتي: البطاقة الكبيرة فقط حين يستقبل القسم طلبات */}
+      {storyPage && !storyClosed ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={storyPage.settings.title}

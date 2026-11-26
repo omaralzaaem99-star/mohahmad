@@ -24,12 +24,15 @@ export function CategoryRow({
   icon,
   tint,
   onPress,
+  unavailable,
 }: {
   label: string;
   description?: string | null;
   icon: IconName;
   tint: string;
   onPress: () => void;
+  /** القسم ظاهر لكنه لا يستقبل طلبات: باهت مع «غير متوفر» */
+  unavailable?: boolean;
 }) {
   const c = useColors();
   const fg = inkOnPaper(tint);
@@ -37,15 +40,15 @@ export function CategoryRow({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={unavailable ? `${label}، غير متوفر حاليًا` : label}
       accessibilityHint={description ?? undefined}
       onPress={onPress}
       style={({ pressed }) => [styles.rowTile, paperShadow, { backgroundColor: pressed ? c.raised : c.sheet }]}
     >
-      <View style={[styles.iconWrap, { backgroundColor: bg, marginBottom: 0 }]}>
+      <View style={[styles.iconWrap, { backgroundColor: bg, marginBottom: 0, opacity: unavailable ? 0.45 : 1 }]}>
         <Ionicons name={icon} size={24} color={fg} />
       </View>
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, opacity: unavailable ? 0.6 : 1 }}>
         <AppText variant="heading" numberOfLines={1}>
           {label}
         </AppText>
@@ -55,8 +58,20 @@ export function CategoryRow({
           </AppText>
         ) : null}
       </View>
-      <Ionicons name="chevron-back" size={18} color={c.faint} />
+      {unavailable ? <ClosedTag /> : <Ionicons name="chevron-back" size={18} color={c.faint} />}
     </Pressable>
+  );
+}
+
+/** شارة «غير متوفر» الصغيرة */
+function ClosedTag({ style }: { style?: object }) {
+  const c = useColors();
+  return (
+    <View style={[styles.closedTag, { backgroundColor: c.sheet, borderColor: c.rule }, style]}>
+      <AppText variant="caption" tone="muted" style={{ fontSize: 11, lineHeight: 15 }}>
+        غير متوفر
+      </AppText>
+    </View>
   );
 }
 
@@ -74,6 +89,7 @@ export function CategoryTile({ category, onPress, wide }: { category: Category; 
         icon={(category.icon as IconName) ?? 'albums-outline'}
         tint={tint}
         onPress={onPress}
+        unavailable={category.is_available === false}
       />
     );
   }
@@ -104,19 +120,47 @@ export function CategoryTile({ category, onPress, wide }: { category: Category; 
 export function ServiceShortcut({ category, onPress }: { category: Category; onPress: () => void }) {
   const c = useColors();
   const tint = category.tint && /^#[0-9A-Fa-f]{6}$/.test(category.tint) ? category.tint : c.primary;
-  return <ShortcutTile label={category.name} icon={(category.icon as IconName) ?? 'albums-outline'} tint={tint} onPress={onPress} />;
+  return (
+    <ShortcutTile
+      label={category.name}
+      icon={(category.icon as IconName) ?? 'albums-outline'}
+      tint={tint}
+      onPress={onPress}
+      unavailable={category.is_available === false}
+    />
+  );
 }
 
 /** أيقونة في شبكة «الخدمات» بالرئيسية — نفس الشكل للأقسام ولحكايتي */
-export function ShortcutTile({ label, icon, tint, onPress }: { label: string; icon: IconName; tint: string; onPress: () => void }) {
+export function ShortcutTile({
+  label,
+  icon,
+  tint,
+  onPress,
+  unavailable,
+}: {
+  label: string;
+  icon: IconName;
+  tint: string;
+  onPress: () => void;
+  unavailable?: boolean;
+}) {
   const fg = inkOnPaper(tint);
   const bg = mix(fg, '#FFFFFF', 0.88);
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.shortcut, { opacity: pressed ? 0.7 : 1 }]}>
-      <View style={[styles.shortcutIcon, { backgroundColor: bg }]}>
-        <Ionicons name={icon} size={26} color={fg} />
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={unavailable ? `${label}، غير متوفر حاليًا` : label}
+      onPress={onPress}
+      style={({ pressed }) => [styles.shortcut, { opacity: pressed ? 0.7 : 1 }]}
+    >
+      <View>
+        <View style={[styles.shortcutIcon, { backgroundColor: bg, opacity: unavailable ? 0.45 : 1 }]}>
+          <Ionicons name={icon} size={26} color={fg} />
+        </View>
+        {unavailable ? <ClosedTag style={styles.shortcutTag} /> : null}
       </View>
-      <AppText variant="label" align="center" numberOfLines={2} style={{ fontSize: 12.5, lineHeight: 18 }}>
+      <AppText variant="label" align="center" numberOfLines={2} style={{ fontSize: 12.5, lineHeight: 18, opacity: unavailable ? 0.6 : 1 }}>
         {label}
       </AppText>
     </Pressable>
@@ -205,6 +249,8 @@ const styles = StyleSheet.create({
   iconWrap: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   shortcut: { width: '25%', alignItems: 'center', gap: 6, paddingHorizontal: 2, marginBottom: space.md },
   shortcutIcon: { width: 58, height: 58, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  shortcutTag: { position: 'absolute', bottom: -7, alignSelf: 'center' },
+  closedTag: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 1 },
   card: { borderRadius: radius.sheet, overflow: 'hidden' },
   cover: { aspectRatio: 1, alignItems: 'center', justifyContent: 'center' },
   flag: { position: 'absolute', top: 8, start: 8, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },

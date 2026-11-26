@@ -29,7 +29,7 @@ export default function StoryLanding() {
   if (!s.is_open || page.packages.length === 0) {
     return (
       <Screen back title={s.title}>
-        <EmptyState icon="book-outline" title={`${s.title} غير متاح حاليًا`} body="نجهز هذا القسم. تابعنا قريبًا." />
+        <EmptyState icon="book-outline" title={`${s.title} غير متاح حاليًا`} body={s.unavailable_note?.trim() || 'نجهز هذا القسم. تابعنا قريبًا.'} />
       </Screen>
     );
   }

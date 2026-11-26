@@ -93,6 +93,9 @@ export interface Category {
   tint: string | null;
   sort: number;
   is_visible: boolean;
+  /** يستقبل طلبات؛ غير المتوفر يظهر باهتًا برسالة ويرفض الخادم طلباته */
+  is_available: boolean;
+  unavailable_note: string | null;
 }
 
 export interface ExtraOption {

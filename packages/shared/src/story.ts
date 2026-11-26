@@ -132,7 +132,11 @@ export const STORY_DEFAULTS: Pick<StoryInput, 'child_age' | 'child_gender' | 'le
 };
 
 export interface StorySettings {
+  /** متوفر: يستقبل طلبات */
   is_open: boolean;
+  /** ظاهر في التطبيق (غير المتوفر الظاهر يبدو باهتًا برسالته) */
+  show_in_app: boolean;
+  unavailable_note: string | null;
   title: string;
   tagline: string | null;
   intro: string | null;
