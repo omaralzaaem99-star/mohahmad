@@ -15,13 +15,14 @@
     "build:prod": "eas build --profile production --platform all"
   },
   "dependencies": {
-    "@retaj/shared": "*",
     "@config-plugins/react-native-blob-util": "*",
     "@config-plugins/react-native-pdf": "*",
     "@expo-google-fonts/tajawal": "*",
+    "@expo/metro-runtime": "~58.0.17",
     "@expo/vector-icons": "*",
     "@react-native-async-storage/async-storage": "*",
     "@react-native-community/netinfo": "*",
+    "@retaj/shared": "*",
     "@supabase/supabase-js": "^2.80.0",
     "@tanstack/react-query": "^5.90.0",
     "aes-js": "^3.1.2",
@@ -46,6 +47,7 @@
     "expo-status-bar": "*",
     "expo-web-browser": "*",
     "react": "19.3.0",
+    "react-dom": "19.3.0",
     "react-native": "0.88.0",
     "react-native-blob-util": "*",
     "react-native-get-random-values": "*",
@@ -53,6 +55,7 @@
     "react-native-safe-area-context": "*",
     "react-native-screens": "*",
     "react-native-url-polyfill": "^2.0.0",
+    "react-native-web": "^0.21.4",
     "zustand": "^5.0.0"
   },
   "devDependencies": {

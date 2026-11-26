@@ -1,0 +1,7 @@
+{
+  "name": "retaj-web",
+  "version": "1.4.1",
+  "private": true,
+  "scripts": { "build": "node fetch.mjs" },
+  "engines": { "node": ">=22" }
+}
