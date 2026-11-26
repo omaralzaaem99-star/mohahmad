@@ -79,6 +79,8 @@ export interface StoreSettings {
   terms_version: string;
   terms_text: string;
   privacy_text: string;
+  /** سياسة الاسترجاع (تُعرض في التطبيق والموقع) */
+  refund_text: string;
 }
 
 export interface Category {

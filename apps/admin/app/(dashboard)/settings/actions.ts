@@ -55,7 +55,11 @@ export async function saveLegal(_: ActionState, fd: FormData): Promise<ActionSta
     await assertPerm('settings');
     const supabase = await createClient();
     const bump = bool(fd, 'bump_version');
-    const update: Record<string, string> = { terms_text: str(fd, 'terms_text'), privacy_text: str(fd, 'privacy_text') };
+    const update: Record<string, string> = {
+      terms_text: str(fd, 'terms_text'),
+      privacy_text: str(fd, 'privacy_text'),
+      refund_text: str(fd, 'refund_text'),
+    };
     // رفع نسخة الشروط يطلب من كل زبون الموافقة من جديد عند فتح التطبيق
     if (bump) update.terms_version = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
     check(await supabase.from('store_settings').update(update).eq('id', true));

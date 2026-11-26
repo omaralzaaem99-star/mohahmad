@@ -1,6 +1,6 @@
 import 'react-native-get-random-values';
-import { useEffect, useRef } from 'react';
-import { Pressable, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Platform, Pressable, View } from 'react-native';
 import { Stack, router, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SplashScreen from 'expo-splash-screen';
@@ -19,8 +19,11 @@ import { loadAlertPrefs, presentLive, type LiveNotification } from '@/lib/alerts
 import { ThemeProvider } from '@/theme/theme';
 import { palette } from '@/theme/tokens';
 import { AppText } from '@/components/AppText';
+import { BrandIntro } from '@/components/BrandIntro';
+import { setupWebShell } from '@/lib/webShell';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
+setupWebShell();
 
 export default function RootLayout() {
   const [loaded, fontError] = useFonts({
@@ -29,6 +32,10 @@ export default function RootLayout() {
     Tajawal_700Bold,
     Tajawal_800ExtraBold,
   });
+
+  // الافتتاحية بالشعار الكامل تُعرض مرة واحدة عند فتح التطبيق، فوق الواجهة وهي تُحمَّل
+  const [intro, setIntro] = useState(true);
+  const endIntro = useCallback(() => setIntro(false), []);
 
   useEffect(() => {
     if (loaded || fontError) SplashScreen.hideAsync().catch(() => undefined);
@@ -58,6 +65,7 @@ export default function RootLayout() {
       ) : (
         <ConfigMissing />
       )}
+      {intro ? <BrandIntro onDone={endIntro} /> : null}
     </SafeAreaProvider>
   );
 }
@@ -124,6 +132,7 @@ function AppEffects() {
 
   // الضغط على إشعار يفتح الطلب الصحيح — شاشة الطلب تتحقق من الصلاحية عبر RLS
   useEffect(() => {
+    if (Platform.OS === 'web') return; // لا إشعارات نظام في نسخة الموقع
     const open = (r: Notifications.NotificationResponse | null) => {
       const data = r?.notification.request.content.data;
       const orderId = data?.order_id;

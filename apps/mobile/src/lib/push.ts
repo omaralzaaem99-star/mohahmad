@@ -18,7 +18,7 @@ export type PushResult = 'registered' | 'denied' | 'unsupported' | 'not_configur
  */
 export async function registerForPush(opts: { ask: boolean }): Promise<PushResult> {
   try {
-    if (!Device.isDevice) return 'unsupported';
+    if (Platform.OS === 'web' || !Device.isDevice) return 'unsupported';
     // على Android 13+ يجب إنشاء القناة قبل طلب الإذن
     await ensureChannels();
     let { status } = await Notifications.getPermissionsAsync();

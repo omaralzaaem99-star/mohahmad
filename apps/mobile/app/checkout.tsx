@@ -154,6 +154,11 @@ export default function Checkout() {
             {error ? <Notice tone="danger" icon="alert-circle-outline">{error}</Notice> : null}
             <Button title="تأكيد الطلب" icon="checkmark-circle-outline" onPress={place} loading={placing} />
             <Button title="تعديل" variant="ghost" size="md" onPress={() => setStep('details')} disabled={placing} />
+            <Pressable onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'refund' } })} hitSlop={8} accessibilityRole="link">
+              <AppText variant="caption" tone="muted" align="center">
+                بتأكيد الطلب توافق على <AppText variant="caption" tone="primary">سياسة الاسترجاع</AppText>
+              </AppText>
+            </Pressable>
           </>
         }
       >

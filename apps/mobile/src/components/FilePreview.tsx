@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { createElement, useState } from 'react';
+import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Sharing from 'expo-sharing';
@@ -11,11 +11,15 @@ import { space } from '@/theme/tokens';
 
 // react-native-pdf وحدة أصلية: متاحة في Development Build، وغير متاحة في Expo Go.
 // نحمّلها بحذر حتى لا يتوقف التطبيق، ونعرض بديلًا لفتح الملف بتطبيق آخر.
+// في نسخة الموقع: المتصفح يعرض PDF بنفسه داخل إطار، وبقية الملفات تُفتح في تبويب جديد.
+const isWeb = Platform.OS === 'web';
 let PdfView: any = null;
-try {
-  PdfView = require('react-native-pdf').default;
-} catch {
-  PdfView = null;
+if (!isWeb) {
+  try {
+    PdfView = require('react-native-pdf').default;
+  } catch {
+    PdfView = null;
+  }
 }
 
 export function FilePreviewModal({
@@ -57,6 +61,8 @@ export function FilePreviewModal({
         <View style={{ flex: 1, backgroundColor: '#050D0C' }}>
           {!uri ? null : isImage ? (
             <Image source={{ uri }} style={{ flex: 1 }} contentFit="contain" />
+          ) : isPdf && isWeb ? (
+            createElement('iframe', { src: uri, title: name, style: { flex: 1, width: '100%', height: '100%', border: 0, background: '#fff' } })
           ) : isPdf && PdfView && !failed ? (
             <PdfView
               source={{ uri, cache: false }}
@@ -70,14 +76,18 @@ export function FilePreviewModal({
             <View style={styles.fallback}>
               <Ionicons name="document-text-outline" size={56} color={c.muted} />
               <AppText variant="body" align="center">
-                {isPdf ? 'لا يمكن عرض الملف هنا. افتحه بتطبيق آخر للمعاينة.' : 'ملفات Word تُعاين بتطبيق آخر على جهازك.'}
+                {isWeb ? 'افتح الملف في تبويب جديد لمعاينته.' : isPdf ? 'لا يمكن عرض الملف هنا. افتحه بتطبيق آخر للمعاينة.' : 'ملفات Word تُعاين بتطبيق آخر على جهازك.'}
               </AppText>
               <Button
-                title="فتح بتطبيق آخر"
+                title={isWeb ? 'فتح الملف' : 'فتح بتطبيق آخر'}
                 variant="accent"
                 size="md"
                 full={false}
-                onPress={() => uri && Sharing.shareAsync(uri, { mimeType: mime, dialogTitle: name }).catch(() => undefined)}
+                onPress={() => {
+                  if (!uri) return;
+                  if (isWeb) globalThis.open?.(uri, '_blank', 'noopener');
+                  else Sharing.shareAsync(uri, { mimeType: mime, dialogTitle: name }).catch(() => undefined);
+                }}
               />
             </View>
           )}

@@ -91,11 +91,13 @@ export default async function SettingsPage() {
         </Section>
 
         <div className="space-y-6">
-          <Section title="الشروط وسياسة الخصوصية">
+          <Section title="الشروط والخصوصية والاسترجاع">
             <p className="mb-3 text-[13px] text-muted">النسخة الحالية: <bdi className="ltr">{s.terms_version}</bdi></p>
             <ActionForm action={saveLegal} className="space-y-3">
               <Textarea label="الشروط والأحكام" name="terms_text" defaultValue={s.terms_text} rows={10} />
               <Textarea label="سياسة الخصوصية" name="privacy_text" defaultValue={s.privacy_text} rows={10} />
+              <Textarea label="سياسة الاسترجاع" name="refund_text" defaultValue={s.refund_text} rows={10} />
+              <p className="text-[12px] text-muted">تظهر في «حسابي» وصفحة إتمام الطلب في التطبيق، وعلى الموقع: <bdi className="ltr">/legal/refund</bdi></p>
               <Check label="تغيير جوهري: اطلب من الزبائن الموافقة من جديد" name="bump_version" />
               <Submit variant="outline">حفظ النصوص</Submit>
             </ActionForm>

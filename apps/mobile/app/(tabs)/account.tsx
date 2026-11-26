@@ -1,4 +1,4 @@
-import { Alert, View } from 'react-native';
+import { Alert, Platform, View } from 'react-native';
 import { router } from 'expo-router';
 import Constants from 'expo-constants';
 import { formatDate, formatPhoneForDisplay } from '@retaj/shared';
@@ -54,6 +54,14 @@ export default function Account() {
       <ListRow icon="document-text-outline" title="الشروط والأحكام" onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'terms' } })} />
       <Divider inset />
       <ListRow icon="shield-checkmark-outline" title="سياسة الخصوصية" onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'privacy' } })} />
+      <Divider inset />
+      <ListRow icon="return-down-back-outline" title="سياسة الاسترجاع" onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'refund' } })} />
+      {Platform.OS === 'web' ? (
+        <>
+          <Divider inset />
+          <ListRow icon="logo-android" title="تحميل التطبيق لأندرويد" subtitle="ملف APK — يُثبَّت على الجوال" onPress={() => globalThis.open?.('/downloads/retaj-latest.apk', '_blank')} />
+        </>
+      ) : null}
     </Sheet>
     </>
   );

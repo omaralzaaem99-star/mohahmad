@@ -106,6 +106,7 @@ export async function presentLive(n: LiveNotification) {
   if (n.push_status === 'skipped') return; // الزبون أوقف هذا النوع من الإعدادات
   if (seen.has(n.id)) return;
   if (pushActive && AppState.currentState !== 'active') return;
+  if (Platform.OS === 'web') return; // الموقع: يظهر في مركز الإشعارات داخل التطبيق فقط
   remember(n.id);
   try {
     await Notifications.scheduleNotificationAsync({

@@ -9,14 +9,14 @@ const config: ExpoConfig = {
   name: 'مكتب ريتاج',
   slug: 'retaj-office',
   scheme: 'retaj',
-  version: '1.4.0',
+  version: '1.4.1',
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'light',
   backgroundColor: '#F1F2EE',
   ios: {
     bundleIdentifier: BUNDLE_ID,
-    buildNumber: '5',
+    buildNumber: '6',
     supportsTablet: true,
     infoPlist: {
       NSPhotoLibraryUsageDescription: 'لاختيار صورة مرجعية للهدية أو صور للطباعة.',
@@ -27,7 +27,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: BUNDLE_ID,
-    versionCode: 9,
+    versionCode: 10,
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
       backgroundColor: '#0A1716', // الأيقونة مصممة على الخلفية الداكنة
@@ -37,7 +37,8 @@ const config: ExpoConfig = {
   },
   plugins: [
     'expo-router',
-    ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 240, resizeMode: 'contain', backgroundColor: '#14201E' }],
+    // شعار مربع بخلفية الأيقونة نفسها وهامش يكفي قناع الدائرة في Android 12+ (لا يُقص الشعار ولا يظهر النص صغيرًا)
+    ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 200, resizeMode: 'contain', backgroundColor: '#0A1716' }],
     'expo-secure-store',
     'expo-font',
     ['expo-localization', { supportedLocales: { ios: ['ar'], android: ['ar'] }, forcesRTL: true }],
@@ -50,6 +51,19 @@ const config: ExpoConfig = {
     '@config-plugins/react-native-blob-util',
     '@config-plugins/react-native-pdf',
   ],
+  web: {
+    // نسخة الموقع: نفس واجهة التطبيق كصفحة واحدة تُستضاف على Vercel
+    bundler: 'metro',
+    output: 'single',
+    favicon: './assets/favicon.png',
+    name: 'مكتب ريتاج',
+    shortName: 'ريتاج',
+    lang: 'ar',
+    dir: 'rtl',
+    description: 'اطبع ملفاتك واطلب الملازم والقرطاسية والهدايا من مكتب ريتاج.',
+    themeColor: '#0A1716',
+    backgroundColor: '#F1F2EE',
+  },
   experiments: { typedRoutes: true },
   extra: {
     eas: EAS_PROJECT_ID ? { projectId: EAS_PROJECT_ID } : undefined,
