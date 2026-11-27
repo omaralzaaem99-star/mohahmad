@@ -225,8 +225,8 @@ export default function Home() {
         </View>
       ) : null}
 
-      {/* عرض Pro */}
-      {pro.mode === 'offer' && pro.terms ? (
+      {/* طلب Pro بانتظار الدفع؛ عرض الاشتراك نفسه صار نافذة تظهر مرة في اليوم (ProPromo) */}
+      {pro.mode === 'offer' && pro.terms && pro.pending ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="اشتراك Pro"
@@ -237,13 +237,9 @@ export default function Home() {
             <Ionicons name="sparkles" size={20} color={c.onAccent} />
           </View>
           <View style={{ flex: 1 }}>
-            <AppText variant="bodyStrong">{pro.pending ? 'طلب Pro بانتظار الدفع' : pro.terms.title || 'اشتراك Pro'}</AppText>
+            <AppText variant="bodyStrong">طلب Pro بانتظار الدفع</AppText>
             <AppText variant="caption" tone="muted" numberOfLines={2}>
-              {pro.pending
-                ? settings.data?.online_payment_active ? 'ادفع بالبطاقة من صفحة Pro ليتفعّل اشتراكك فورًا.' : 'ادفع في محل ريتاج واذكر رقم الطلب ليتفعّل اشتراكك.'
-                : pro.terms.default_pct > 0 && pro.terms.scope === 'all'
-                  ? `خصم ${pro.terms.default_pct}% على طلباتك لطلاب الجهات الشريكة`
-                  : 'أسعار مخفضة لطلاب المدارس والكليات والجامعات والمعاهد الشريكة'}
+              {settings.data?.online_payment_active ? 'ادفع بالبطاقة من صفحة Pro ليتفعّل اشتراكك فورًا.' : 'ادفع في محل ريتاج واذكر رقم الطلب ليتفعّل اشتراكك.'}
             </AppText>
           </View>
           <Ionicons name="chevron-back" size={18} color={c.muted} />
