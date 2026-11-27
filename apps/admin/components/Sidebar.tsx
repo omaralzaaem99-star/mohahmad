@@ -49,6 +49,7 @@ export function Sidebar({
         { href: '/pricing', label: 'تسعير الطباعة', perm: 'pricing' },
         { href: '/inventory', label: 'المخزون', perm: 'inventory', badge: counts.lowStock },
         { href: '/banners', label: 'البانرات والعروض', perm: 'content' },
+        { href: '/announcements', label: 'الإعلانات', perm: 'content' },
       ],
     },
     {

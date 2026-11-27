@@ -40,7 +40,7 @@ export interface Profile {
   email: string | null;
   terms_version: string | null;
   terms_accepted_at: string | null;
-  notification_prefs: { order_updates?: boolean; quotes?: boolean; messages?: boolean };
+  notification_prefs: { order_updates?: boolean; quotes?: boolean; messages?: boolean; announcements?: boolean };
   is_complete: boolean;
   created_at: string;
 }
@@ -365,10 +365,21 @@ export interface Message {
 export interface AppNotification {
   id: string;
   user_id: string;
-  type: 'order_received' | 'order_status' | 'quote' | 'message' | 'system';
+  type: 'order_received' | 'order_status' | 'quote' | 'message' | 'system' | 'announcement';
   title: string;
   body: string;
-  data: { order_id?: string; status?: OrderStatus; message_id?: string; screen?: 'pro'; request_id?: string };
+  data: {
+    order_id?: string;
+    status?: OrderStatus;
+    message_id?: string;
+    screen?: 'pro' | 'notifications';
+    request_id?: string;
+    /** إعلانات اللوحة */
+    announcement_id?: string;
+    image_path?: string;
+    link_type?: Banner['link_type'];
+    link_value?: string;
+  };
   read_at: string | null;
   created_at: string;
 }

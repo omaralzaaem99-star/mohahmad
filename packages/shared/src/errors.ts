@@ -77,6 +77,7 @@ const RPC_MESSAGES: Record<string, string> = {
   INVALID_SECRET_FORMAT: 'القيمة غير صحيحة. المفتاح يبدأ بـ spi_live_ أو spi_test_، وسر التوقيع يبدأ بـ whsec_.',
   INVALID_URL: 'العنوان غير صحيح. يجب أن يبدأ بـ https://',
   STORY_UNAVAILABLE: 'قسم «حكايتي» لا يستقبل طلبات حاليًا.',
+  DUPLICATE_ANNOUNCEMENT: 'أرسلت نفس الإعلان قبل دقائق. غيّر العنوان أو النص إذا تريد إرساله مرة ثانية.',
   SECTION_UNAVAILABLE: 'في السلة شيء من قسم غير متوفر حاليًا. احذفه من السلة ثم أكّد الطلب.',
   STORY_PACKAGE_UNAVAILABLE: 'الباكيج المختار لم يعد متاحًا. اختر باكيجًا آخر.',
   STORY_CHILD_NAME_REQUIRED: 'اكتب اسم الطفل.',

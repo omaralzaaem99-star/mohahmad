@@ -1199,6 +1199,54 @@ select tests.check((public.place_order(jsonb_build_object('idempotency_key', '19
   'print orders work again once printing is available');
 select tests.logout();
 
+-- الإعلانات من لوحة التحكم (20)
+select tests.login(:A);
+select tests.throws($$select public.admin_send_announcement('عرض', 'نص الإعلان')$$, '%FORBIDDEN%', 'customers cannot send announcements');
+select tests.throws($$select public.admin_announcement_audience()$$, '%FORBIDDEN%', 'customers cannot see the announcement audience');
+select tests.throws($$insert into public.announcements (title, body) values ('عرض', 'نص الإعلان')$$, '%permission denied%', 'customers cannot write announcements directly');
+select tests.logout();
+select tests.login(:C);
+select tests.throws($$select public.admin_send_announcement('عرض', 'نص الإعلان')$$, '%FORBIDDEN%', 'catalog staff without content permission cannot send announcements');
+select tests.logout();
+select tests.login(:B);
+update public.profiles set notification_prefs = notification_prefs || '{"announcements": false}'::jsonb where id = auth.uid();
+select tests.logout();
+select tests.login(:X);
+select tests.throws($$select public.admin_send_announcement('ع', 'نص الإعلان')$$, '%INVALID_PAYLOAD%', 'announcement title needs at least 2 characters');
+select tests.throws($$select public.admin_send_announcement('عرض الأسبوع', 'نص', '../secret.png')$$, '%INVALID_PAYLOAD%', 'announcement image must live in the announcements folder');
+select tests.throws($$select public.admin_send_announcement('عرض الأسبوع', 'نص الإعلان', null, 'url', 'http://example.com')$$, '%INVALID_PAYLOAD%', 'announcement links must use https');
+select tests.throws($$select public.admin_send_announcement('عرض الأسبوع', 'نص الإعلان', null, 'product', 'not-a-uuid')$$, '%INVALID_PAYLOAD%', 'product links need a product id');
+select tests.check((public.admin_announcement_audience() ->> 'customers')::int >= 2, 'admin sees how many customers will receive an announcement');
+select (public.admin_send_announcement('  عرض الأسبوع  ', 'خصم 20٪ على القرطاسية حتى الخميس', 'announcements/week.png', 'print', 'ignored')) ->> 'id' as ann_id \gset
+select tests.check((select recipients > 0 and title = 'عرض الأسبوع' and link_type = 'print' and link_value is null from public.announcements where id = :'ann_id'),
+  'announcement is saved trimmed, print links drop their value');
+select tests.check(exists (select 1 from public.activity_logs where action = 'announcement.send' and entity_id = :'ann_id'), 'sending an announcement is logged');
+select tests.throws($$select public.admin_send_announcement('عرض الأسبوع', 'خصم 20٪ على القرطاسية حتى الخميس')$$, '%DUPLICATE_ANNOUNCEMENT%', 'the same announcement cannot be sent twice within minutes');
+select tests.logout();
+-- بصلاحيات كاملة (خارج RLS) نتحقق من الجمهور الفعلي
+select tests.check((select recipients from public.announcements where id = :'ann_id')
+  = (select count(*) from public.notifications where type = 'announcement' and data ->> 'announcement_id' = :'ann_id')
+  and (select recipients from public.announcements where id = :'ann_id') > 0, 'recipient count matches the notifications created');
+select tests.check(not exists (select 1 from public.notifications n where n.type = 'announcement' and n.data ->> 'announcement_id' = :'ann_id'
+  and (exists (select 1 from public.user_roles r where r.user_id = n.user_id) or exists (select 1 from public.partner_accounts a where a.user_id = n.user_id))),
+  'staff and partner accounts do not receive announcements');
+select tests.check((select count(*) from public.notifications where type = 'announcement' and data ->> 'announcement_id' = :'ann_id'
+  and user_id in (:A, :B)) = 2, 'both test customers receive the announcement');
+select tests.login(:A);
+select tests.check((select push_status = 'pending' and data ->> 'image_path' = 'announcements/week.png' and data ->> 'link_type' = 'print' and data ->> 'screen' = 'notifications'
+  from public.notifications where type = 'announcement' and data ->> 'announcement_id' = :'ann_id'), 'customer receives the announcement with its image and link');
+select tests.check((select count(*) from public.announcements) = 0, 'customers cannot read the announcements log');
+select public.mark_notifications_read(array(select id from public.notifications where type = 'announcement' and data ->> 'announcement_id' = :'ann_id'));
+select tests.logout();
+select tests.login(:B);
+select tests.check((select push_status = 'skipped' from public.notifications where type = 'announcement' and data ->> 'announcement_id' = :'ann_id'),
+  'customers who turned off announcements still see them in the app but get no push');
+select tests.logout();
+select tests.login(:X);
+select tests.check((select (x ->> 'read_count')::int >= 1 and (x ->> 'recipients')::int > 0 from jsonb_array_elements(public.admin_announcements()) x where x ->> 'id' = :'ann_id'),
+  'announcement history shows recipients and reads');
+select tests.logout();
+
 -- ---------------------------------------------------------------------
 -- النتيجة
 -- ---------------------------------------------------------------------

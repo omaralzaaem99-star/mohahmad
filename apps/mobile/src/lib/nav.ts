@@ -27,7 +27,7 @@ export function openCategory(c: Pick<Category, 'kind' | 'slug'>) {
   else router.push({ pathname: '/category/[slug]', params: { slug: c.slug } });
 }
 
-export function openBanner(b: Banner, categories: Category[] = []) {
+export function openBanner(b: Pick<Banner, 'link_type' | 'link_value'>, categories: Category[] = []) {
   switch (b.link_type) {
     case 'print':
       return router.push('/print');

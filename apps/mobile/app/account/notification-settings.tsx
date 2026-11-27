@@ -18,6 +18,7 @@ const PREFS = [
   { key: 'order_updates', label: 'تحديثات حالة الطلب', hint: 'الاستلام، التأكيد، التجهيز، الجاهزية، التوصيل' },
   { key: 'quotes', label: 'عروض الأسعار', hint: 'عند وصول عرض سعر يحتاج موافقتك' },
   { key: 'messages', label: 'رسائل المكتب', hint: 'ردود الموظفين على استفساراتك' },
+  { key: 'announcements', label: 'العروض والإعلانات', hint: 'أخبار المكتب والعروض الجديدة' },
 ] as const;
 
 export default function NotificationSettings() {
