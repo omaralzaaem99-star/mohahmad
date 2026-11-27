@@ -40,6 +40,14 @@
         "EXPO_PUBLIC_OTP_LENGTH": "6",
         "EXPO_PUBLIC_OTP_RESEND_SECONDS": "60"
       }
+    },
+    "production-apk": {
+      "extends": "production",
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk",
+        "image": "latest"
+      }
     }
   },
   "submit": {
