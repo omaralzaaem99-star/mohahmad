@@ -41,6 +41,10 @@ export function Sidebar({
       ],
     },
     {
+      title: 'ستايلي',
+      items: [{ href: '/styli', label: 'تنسيق الملابس بالذكاء الاصطناعي', perm: 'settings' }],
+    },
+    {
       title: 'الكتالوج',
       items: [
         { href: '/products', label: 'المنتجات', perm: 'catalog' },

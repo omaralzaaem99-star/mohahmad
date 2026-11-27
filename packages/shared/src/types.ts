@@ -365,17 +365,18 @@ export interface Message {
 export interface AppNotification {
   id: string;
   user_id: string;
-  type: 'order_received' | 'order_status' | 'quote' | 'message' | 'system' | 'announcement';
+  type: 'order_received' | 'order_status' | 'quote' | 'message' | 'system' | 'announcement' | 'styli';
   title: string;
   body: string;
   data: {
     order_id?: string;
     status?: OrderStatus;
     message_id?: string;
-    screen?: 'pro' | 'notifications';
+    screen?: 'pro' | 'notifications' | 'styli';
     request_id?: string;
     /** إعلانات اللوحة */
     announcement_id?: string;
+    outfit_id?: string;
     image_path?: string;
     link_type?: Banner['link_type'];
     link_value?: string;

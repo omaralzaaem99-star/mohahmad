@@ -37,6 +37,19 @@ Deno.serve(async (req) => {
     if (error) return json({ ok: false, code: 'STORAGE_ERROR' }, 500);
   }
 
+  // 1ب) صور خزانة «ستايلي» (مجلد خاص باسم الحساب؛ صفوفها تُحذف مع الهوية)
+  for (;;) {
+    const { data: objs, error } = await admin.storage.from('styli').list(uid, { limit: 100 });
+    if (error) {
+      if (/not found/i.test(error.message)) break;
+      return json({ ok: false, code: 'STORAGE_ERROR' }, 500);
+    }
+    if (!objs?.length) break;
+    const { error: rmErr } = await admin.storage.from('styli').remove(objs.map((o) => `${uid}/${o.name}`));
+    if (rmErr) return json({ ok: false, code: 'STORAGE_ERROR' }, 500);
+    if (objs.length < 100) break;
+  }
+
   // 2) إزالة البيانات الشخصية من الطلبات المنتهية مع الإبقاء على أرقامها ومبالغها
   if (orderIds.length) {
     await admin.from('messages').delete().in('order_id', orderIds);

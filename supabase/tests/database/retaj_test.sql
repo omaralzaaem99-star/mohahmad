@@ -1247,6 +1247,81 @@ select tests.check((select (x ->> 'read_count')::int >= 1 and (x ->> 'recipients
   'announcement history shows recipients and reads');
 select tests.logout();
 
+-- «ستايلي»: تنسيق الملابس بالذكاء الاصطناعي (21)
+select tests.login(:A);
+select tests.check((public.styli_status() ->> 'access') = 'NOT_TESTER', 'ستايلي starts closed to customers who are not testers');
+select tests.throws($$select public.styli_save_profile('female')$$, '%STYLI_CLOSED%', 'non-testers cannot open ستايلي');
+select tests.throws($$select public.admin_styli_add_tester('07701234567')$$, '%FORBIDDEN%', 'customers cannot add ستايلي testers');
+select tests.throws($$select * from public.styli_daily_candidates()$$, '%permission denied%', 'customers cannot list morning candidates');
+select tests.logout();
+select tests.check((select (public.styli_status() ->> 'access')) = 'AUTH_REQUIRED', 'guests are asked to sign in');
+select tests.login(:C);
+select tests.throws($$select public.admin_save_styli_settings('{"access":"all"}')$$, '%FORBIDDEN%', 'catalog staff cannot change ستايلي settings');
+select tests.logout();
+select tests.login(:X);
+select tests.throws($$select public.admin_styli_add_tester('catalog@example.test')$$, '%STYLI_NOT_CUSTOMER%', 'staff accounts cannot be ستايلي testers');
+select tests.throws($$select public.admin_styli_add_tester('07799999999')$$, '%STYLI_USER_NOT_FOUND%', 'unknown phone numbers are reported');
+select tests.check((public.admin_styli_add_tester('0770 123 4567') ->> 'user_id') = :A, 'admin adds a tester by local phone number');
+select tests.throws($$select public.admin_save_styli_settings('{"min_tops":30}')$$, '%styli_settings_mins%', 'per-type minimums cannot exceed the total minimum');
+select tests.throws($$select public.admin_save_styli_settings('{"notify_time":"23:30"}')$$, '%styli_settings_notify_time_check%', 'morning notification time stays between 5:00 and 20:00');
+select public.admin_save_styli_settings('{"min_items":5,"min_tops":2,"min_bottoms":2,"min_shoes":1,"daily_uploads":6,"max_items":10}');
+select tests.check((select min_items = 5 and daily_uploads = 6 from public.styli_settings where id), 'admin changes ستايلي limits');
+select tests.logout();
+select tests.login(:A);
+select tests.check((public.styli_status() ->> 'access') = 'OK', 'testers can open ستايلي');
+insert into storage.objects (bucket_id, name) values ('styli', 'aaaaaaaa-0000-0000-0000-000000000001/00000000-0000-0000-0000-0000000000a1.jpg');
+select tests.throws($$insert into storage.objects (bucket_id, name) values ('styli', 'bbbbbbbb-0000-0000-0000-000000000002/00000000-0000-0000-0000-0000000000b1.jpg')$$,
+  '%row-level security%', 'students cannot upload into another student''s wardrobe folder');
+select tests.throws($$select public.styli_add_item('aaaaaaaa-0000-0000-0000-000000000001/00000000-0000-0000-0000-0000000000a1.jpg')$$, '%STYLI_PROFILE_REQUIRED%', 'the style profile comes before the wardrobe');
+select tests.throws($$select public.styli_save_profile('male', 'abaya')$$, '%styli_profiles_modesty%', 'hijab and abaya options are for girls only');
+select tests.throws($$select public.styli_save_profile('female', 'standard', 'baghdad', array['neon'])$$, '%styli_profiles_favorite_colors_check%', 'favorite colors come from the fixed list');
+select public.styli_save_profile('female', 'hijab', 'kirkuk', array['navy', 'beige'], '  أحب الألوان الهادئة  ', true);
+select tests.check((select gender = 'female' and modesty = 'hijab' and style_note = 'أحب الألوان الهادئة' and last_opened_at is not null from public.styli_profiles where user_id = auth.uid()), 'student saves a style profile');
+select tests.throws($$select public.styli_add_item('aaaaaaaa-0000-0000-0000-000000000001/00000000-0000-0000-0000-0000000000a9.jpg')$$, '%FILE_NOT_UPLOADED%', 'items need an uploaded photo');
+select tests.throws($$select public.styli_add_item('bbbbbbbb-0000-0000-0000-000000000002/00000000-0000-0000-0000-0000000000b1.jpg')$$, '%INVALID_PAYLOAD%', 'items must point into the student''s own folder');
+select public.styli_add_item('aaaaaaaa-0000-0000-0000-000000000001/00000000-0000-0000-0000-0000000000a1.jpg') as styli_item \gset
+select tests.check((select status = 'pending' from public.styli_items where id = :'styli_item'), 'a new item waits for AI tagging');
+select tests.throws($$update public.styli_items set status = 'ready'$$, '%permission denied%', 'students cannot mark items ready directly');
+select public.styli_update_item(:'styli_item', 'top', 'قميص أزرق', array['blue'], 'solid', 'casual', array['summer']);
+select tests.check((select status = 'ready' and user_edited and category = 'top' from public.styli_items where id = :'styli_item'), 'students can correct an item''s tags');
+select tests.throws($$select public.styli_update_item((select id from public.styli_items limit 1), 'top', 'x', array[repeat('x', 5000)], 'solid', 'casual', '{}')$$, '%styli_items_colors_check%', 'item colors come from the fixed list');
+select tests.check(not (public.styli_status() ->> 'ready')::boolean, 'one item is not enough for outfits');
+select tests.logout();
+-- الخادم يصنّف: نملأ الخزانة بصلاحية كاملة (كما تفعل وظيفة الخادم) ثم نتحقق من الجاهزية
+insert into storage.objects (bucket_id, name)
+select 'styli', 'aaaaaaaa-0000-0000-0000-000000000001/00000000-0000-0000-0000-00000000000' || g || '.jpg' from generate_series(2, 6) g;
+insert into public.styli_items (user_id, image_path, status, category, label, colors)
+select :A, 'aaaaaaaa-0000-0000-0000-000000000001/00000000-0000-0000-0000-00000000000' || g || '.jpg', 'ready',
+       (array['top', 'bottom', 'bottom', 'shoes', 'headwear'])[g - 1], 'قطعة', array['navy'] from generate_series(2, 6) g;
+select tests.login(:A);
+select tests.check((public.styli_status() ->> 'ready')::boolean, 'wardrobe is ready once totals and per-type minimums are met');
+insert into storage.objects (bucket_id, name) values ('styli', 'aaaaaaaa-0000-0000-0000-000000000001/00000000-0000-0000-0000-000000000007.jpg');
+select tests.throws($$select public.styli_add_item('aaaaaaaa-0000-0000-0000-000000000001/00000000-0000-0000-0000-000000000007.jpg')$$, '%STYLI_DAILY_UPLOADS%', 'daily upload limit is enforced');
+select tests.check((select count(*) from public.styli_settings) = 0, 'students cannot read ستايلي settings');
+select tests.logout();
+select tests.check(exists (select 1 from public.styli_daily_candidates() c where c = :A), 'ready testers who opened ستايلي get a morning outfit');
+insert into public.styli_outfits (user_id, kind, occasion, item_ids, title, explanation, season)
+select :A, 'daily', 'study', array(select id from public.styli_items where user_id = :A and status = 'ready' limit 3), 'تنسيقة اليوم', 'ألوان هادئة', 'winter';
+select tests.check(not exists (select 1 from public.styli_daily_candidates() c where c = :A), 'only one morning outfit per day');
+delete from public.styli_outfits where user_id = :A;
+insert into public.styli_ai_log (user_id, kind, model, ok, error) values (:A, 'daily', 'm', false, 'x'), (:A, 'daily', 'm', false, 'x');
+select tests.check(not exists (select 1 from public.styli_daily_candidates() c where c = :A), 'a student whose morning outfit failed twice is not retried all morning');
+delete from public.styli_ai_log where user_id = :A;
+insert into public.styli_outfits (user_id, kind, occasion, item_ids, title, explanation, season)
+select :A, 'daily', 'study', array(select id from public.styli_items where user_id = :A and status = 'ready' limit 3), 'تنسيقة اليوم', 'ألوان هادئة', 'winter';
+select tests.throws($$insert into public.styli_outfits (user_id, kind, occasion, item_ids, title, explanation, season)
+  select 'aaaaaaaa-0000-0000-0000-000000000001', 'daily', 'study', array(select id from public.styli_items limit 2), 'x', 'y', 'winter'$$, '%styli_outfits_daily_once%', 'the database refuses a second morning outfit');
+select tests.login(:B);
+select tests.check((select count(*) from public.styli_items) = 0 and (select count(*) from public.styli_outfits) = 0, 'students cannot see another student''s wardrobe or outfits');
+select tests.logout();
+select tests.login(:X);
+select tests.check((select (public.admin_styli_overview() ->> 'ready_users')::int = 1 and jsonb_array_length(public.admin_styli_overview() -> 'testers') = 1), 'admin overview counts ready students and testers');
+select public.admin_styli_remove_tester(:A);
+select tests.logout();
+select tests.login(:A);
+select tests.check((public.styli_status() ->> 'access') = 'NOT_TESTER', 'removing a tester closes ستايلي for them again');
+select tests.logout();
+
 -- ---------------------------------------------------------------------
 -- النتيجة
 -- ---------------------------------------------------------------------

@@ -16,7 +16,7 @@ import { publicImageUrl, supabase } from '@/lib/supabase';
 import { useColors } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 
-const ICONS = { order_received: 'receipt-outline', order_status: 'sync-outline', quote: 'pricetag-outline', message: 'chatbubble-ellipses-outline', system: 'megaphone-outline', announcement: 'megaphone-outline' } as const;
+const ICONS = { order_received: 'receipt-outline', order_status: 'sync-outline', quote: 'pricetag-outline', message: 'chatbubble-ellipses-outline', system: 'megaphone-outline', announcement: 'megaphone-outline', styli: 'shirt-outline' } as const;
 
 export default function Notifications() {
   const c = useColors();

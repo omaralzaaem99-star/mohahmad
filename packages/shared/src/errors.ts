@@ -90,6 +90,18 @@ const RPC_MESSAGES: Record<string, string> = {
   STORY_PREVIEW_NOT_PENDING: 'هذه المعاينة لم تعد بانتظار ردك. حدّث الصفحة.',
   STORY_NOTE_REQUIRED: 'اكتب التعديل الذي تريده.',
   TOO_MANY_FILES: 'وصلت للحد الأقصى من الملفات.',
+  STYLI_CLOSED: 'قسم ستايلي غير متاح لحسابك حاليًا.',
+  STYLI_PROFILE_REQUIRED: 'أكمل ملف أسلوبك أولًا (ولد أو بنت والمدينة).',
+  STYLI_WARDROBE_FULL: 'خزانتك وصلت للحد الأقصى. احذف قطعًا لا تلبسها ثم أضف الجديدة.',
+  STYLI_DAILY_UPLOADS: 'وصلت لحد رفع القطع اليوم. أكمل غدًا.',
+  STYLI_NOT_READY: 'أضف قطعًا أكثر حتى نقدر ننسّق لك: الحد الأدنى من الفوقاني والجوّاني والأحذية.',
+  STYLI_OUTFITS_LIMIT: 'استخدمت كل تنسيقات اليوم. ارجع غدًا لتنسيقات جديدة.',
+  STYLI_BUSY: 'ستايلي مشغول الآن. حاول بعد قليل.',
+  STYLI_AI_FAILED: 'تعذر تجهيز النتيجة الآن. حاول مرة ثانية بعد قليل.',
+  STYLI_ALREADY_TODAY: 'تنسيقة اليوم جاهزة مسبقًا.',
+  STYLI_USER_NOT_FOUND: 'لا يوجد حساب زبون بهذا الرقم أو البريد.',
+  STYLI_NOT_CUSTOMER: 'هذا حساب موظف أو جهة، والاختبار لحسابات الزبائن فقط.',
+  FILE_NOT_UPLOADED: 'لم يكتمل رفع الصورة. حاول مرة ثانية.',
 };
 
 const AUTH_MESSAGES: Record<string, string> = {
