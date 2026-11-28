@@ -9,3 +9,4 @@ export * from './format';
 export * from './errors';
 export * from './schemas';
 export * from './story';
+export * from './styli';
