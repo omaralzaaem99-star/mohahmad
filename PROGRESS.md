@@ -252,3 +252,12 @@ cd apps/mobile && npx eas init && npm run build:dev:android   # .env وeas.json 
 - لوحة التحكم: صفحة /styli في القائمة (صلاحية settings): حالة القسم، أرقام اليوم، الإعدادات، اختبار الاتصال، المختبرون، وتقرير الاستخدام لآخر 30 يومًا.
   تُنشر (patch17) بعد تطبيق الـ migration.
 - المرحلة الثانية (شاشات التطبيق) تنتظر حصة البناء في Vercel Sandbox (2026-12-01).
+
+## 2026-11-28 — APK 1.4.4 من Expo (EAS Build) بمفتاح Expo جديد
+- Vercel Sandbox ودقائق Expo sandbox المجانية خلصت لحد 1 ديسمبر، فاشتغلنا على **EAS Build من GitHub** (ربط المستودع بمشروع Expo، Base directory: apps/mobile).
+- eas.json: ملف `production-apk` (يمتد من production، APK، image latest)، و`cli.appVersionSource: local` + `autoIncrement: false` حتى ياخذ versionCode من app.config (13) بدل عدّاد Expo (كان 2).
+- apps/mobile/package.json: تثبيت كل إصدارات `*` على النسخ المجرّبة (expo 58.0.26 ...). expo doctor ينبه لنسخ أحدث (async-storage 2.2.0 متوقعة، 3.1.1 مثبتة) — تنبيه وليس خطأ.
+- البناء الأول (7de2a652) فشل: حماية المفاتيح على الحساب تمنع البناء المشغّل من ربط الأدوات من قراءة المفتاح (يحتاج Release Manager+). الحل: صاحب الحساب يشغّل «Build from GitHub» بنفسه.
+- البناء الثاني (31e31555) نجح: 1.4.4 (13)، والسجل يقول «Created keystore» — يعني **مفتاح جديد سوّاه Expo ومحفوظ بحساب المستخدم** (مو مفتاح Vercel القديم FA:C6:17:45). من ينصّب 1.4.3 لازم يحذفها قبل.
+- الرابط ينتهي 2026-12-12: https://expo.dev/artifacts/eas/2ggUdfdxwE6dDRnw74-Q1frCKMYzKGpzIovg12iyf04.apk
+- رابط الموقع (retaj-web /downloads/retaj-latest.apk) بعده 1.4.3 بالمفتاح القديم.
