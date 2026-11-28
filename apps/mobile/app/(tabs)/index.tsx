@@ -15,7 +15,7 @@ import { StatusStamp } from '@/components/Ticket';
 import { ErrorState, Loading } from '@/components/States';
 import { useBanners, useCategories, useFeaturedProducts, useMyOrders, useNotifications, useProPricing, useStoreSettings, useStoryPage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { useStyliStatus } from '@/lib/styli';
+import { STYLI_TINT, useStyliStatus } from '@/lib/styli';
 import { officeStatus } from '@/lib/hours';
 import { openBanner, openSection, showSectionClosed } from '@/lib/nav';
 import { publicImageUrl } from '@/lib/supabase';
@@ -42,6 +42,8 @@ export default function Home() {
   const pro = useProPricing();
   const story = useStoryPage();
   const styli = useStyliStatus();
+  // ستايلي: أيقونة بالخدمات لمن القسم مفتوح له فقط (المختبرون أو الجميع حسب لوحة التحكم)
+  const styliOpen = styli.data?.access === 'OK';
   // حكايتي: أيقونة في «الخدمات» حين يُظهرها المكتب وفيها باكيج (باهتة إن أوقف الطلبات)،
   // والبطاقة الكبيرة تحت الطباعة فقط حين تستقبل طلبات
   const ss = story.data?.settings;
@@ -58,6 +60,7 @@ export default function Home() {
   const onRefresh = () => {
     settings.refetch();
     categories.refetch();
+    styli.refetch();
     banners.refetch();
     featured.refetch();
     orders.refetch();
@@ -112,12 +115,13 @@ export default function Home() {
           <ErrorState error={categories.error} onRetry={categories.refetch} />
         ) : (
           <View style={styles.grid}>
-            {categories.data?.slice(0, storyPage ? 7 : 8).map((cat) => (
+            {categories.data?.slice(0, 8 - (storyPage ? 1 : 0) - (styliOpen ? 1 : 0)).map((cat) => (
               <ServiceShortcut key={cat.id} category={cat} onPress={() => openSection(cat)} />
             ))}
             {storyPage ? (
               <ShortcutTile label={storyPage.settings.title} icon="book" tint={c.accentFill} unavailable={storyClosed} onPress={openStory} />
             ) : null}
+            {styliOpen ? <ShortcutTile label="ستايلي" icon="shirt" tint={STYLI_TINT} onPress={() => router.push('/styli')} /> : null}
           </View>
         )}
       </View>
@@ -146,33 +150,6 @@ export default function Home() {
             {formatIQD(Math.min(...storyPage.packages.map((p) => p.price_iqd)))}
           </AppText>
           <Ionicons name="chevron-back" size={18} color="rgba(255,255,255,0.7)" />
-        </Pressable>
-      ) : null}
-
-      {/* ستايلي: يظهر فقط لمن القسم مفتوح له (المختبرون أو الجميع حسب لوحة التحكم) */}
-      {styli.data?.access === 'OK' ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="ستايلي"
-          onPress={() => router.push('/styli')}
-          style={({ pressed }) => [styles.order, paperShadow, { backgroundColor: pressed ? c.raised : c.sheet }]}
-        >
-          <View style={[styles.orderIcon, { backgroundColor: c.accentSoft }]}>
-            <Ionicons name="shirt-outline" size={22} color={c.inkText} />
-          </View>
-          <View style={{ flex: 1, gap: 2 }}>
-            <AppText variant="bodyStrong">{styli.data.today ? 'تنسيقة اليوم جاهزة' : 'ستايلي'}</AppText>
-            <AppText variant="caption" tone="muted" numberOfLines={2}>
-              {styli.data.today
-                ? styli.data.today.title
-                : !styli.data.profile
-                  ? 'شنو ألبس اليوم؟ ستايلي ينسّق لك من ملابسك'
-                  : styli.data.ready
-                    ? 'اطلب تنسيقة لأي مناسبة'
-                    : `خزانتك ${styli.data.counts?.ready ?? 0} من ${styli.data.min_items} قطعة`}
-            </AppText>
-          </View>
-          <Ionicons name="chevron-back" size={18} color={c.muted} />
         </Pressable>
       ) : null}
 

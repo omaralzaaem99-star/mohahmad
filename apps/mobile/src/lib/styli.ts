@@ -19,6 +19,8 @@ import { useAuth } from './auth';
 import { uuid } from './uuid';
 
 const BUCKET = 'styli';
+/** لون أيقونة ستايلي في «الخدمات» و«الأقسام» */
+export const STYLI_TINT = '#7B4FA8';
 const MAX_BYTES = 3 * 1024 * 1024;
 
 export const styliKeys = {

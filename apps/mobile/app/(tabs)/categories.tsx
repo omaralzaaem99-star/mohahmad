@@ -6,6 +6,7 @@ import { CartButton } from '@/components/Misc';
 import { ErrorState, Loading } from '@/components/States';
 import { useCategories, useStoryPage } from '@/lib/api';
 import { openSection, showSectionClosed } from '@/lib/nav';
+import { STYLI_TINT, useStyliStatus } from '@/lib/styli';
 import { useColors } from '@/theme/theme';
 import { space } from '@/theme/tokens';
 
@@ -13,6 +14,7 @@ export default function Categories() {
   const c = useColors();
   const { data, isLoading, error, refetch, isRefetching } = useCategories();
   const story = useStoryPage();
+  const styli = useStyliStatus();
   // حكايتي: يظهر حين يُظهره المكتب وفيه باكيج، وباهتًا برسالته إن أوقف الطلبات
   const ss = story.data?.settings;
   const storyPage = ss && (ss.show_in_app ?? ss.is_open) && story.data!.packages.length ? story.data! : null;
@@ -20,6 +22,7 @@ export default function Categories() {
   const refresh = () => {
     refetch();
     story.refetch();
+    styli.refetch();
   };
   return (
     <Screen inTabs title="الأقسام" subtitle="اختر الخدمة التي تحتاجها" right={<CartButton />} refreshing={isRefetching} onRefresh={refresh}>
@@ -42,6 +45,15 @@ export default function Categories() {
               onPress={() =>
                 storyClosed ? showSectionClosed(storyPage.settings.title, storyPage.settings.unavailable_note) : router.push('/hikayati')
               }
+            />
+          ) : null}
+          {styli.data?.access === 'OK' ? (
+            <CategoryRow
+              label="ستايلي"
+              description="شنو ألبس اليوم؟ تنسيقات من ملابسك بالذكاء الاصطناعي"
+              icon="shirt"
+              tint={STYLI_TINT}
+              onPress={() => router.push('/styli')}
             />
           ) : null}
         </View>
