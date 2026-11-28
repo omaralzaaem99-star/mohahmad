@@ -27,6 +27,8 @@ type Sent = {
   read_count: number;
   push_sent: number;
   created_at: string;
+  expired?: boolean;
+  expires_at?: string;
   sent_by: string | null;
 };
 
@@ -64,7 +66,7 @@ export default async function AnnouncementsPage({ searchParams }: { searchParams
             </div>
 
             <div className="rounded-lg border border-rule bg-paper p-3 text-[13px] leading-6 text-muted">
-              {`يصل إلى ${audience.customers.toLocaleString('ar-IQ')} زبون في مركز الإشعارات داخل التطبيق، ويظهر تنبيهًا فوريًا لمن يكون التطبيق مفتوحًا عنده.`}
+              {`يصل إلى ${audience.customers.toLocaleString('ar-IQ')} زبون في مركز الإشعارات داخل التطبيق، ويظهر تنبيهًا فوريًا لمن يكون التطبيق مفتوحًا عنده. يبقى بالتطبيق 24 ساعة وبعدها ينحذف تلقائيًا.`}
               {audience.push_enabled > 0 ? (
                 <> {`منهم ${audience.push_enabled.toLocaleString('ar-IQ')} يستلمونه إشعارًا على الهاتف حتى والتطبيق مغلق.`}</>
               ) : (
@@ -101,6 +103,11 @@ export default async function AnnouncementsPage({ searchParams }: { searchParams
                         <Pill tone="success">{`قرأه ${a.read_count.toLocaleString('ar-IQ')}`}</Pill>
                         {a.push_sent > 0 ? <Pill>{`على الهاتف ${a.push_sent.toLocaleString('ar-IQ')}`}</Pill> : null}
                         {a.link_type !== 'none' ? <Pill tone="attention">{LINK_LABEL[a.link_type] ?? a.link_type}</Pill> : null}
+                        {a.expired ? (
+                          <Pill>انحذف من التطبيق</Pill>
+                        ) : a.expires_at ? (
+                          <span>{`ينحذف من التطبيق ${formatDateTime(a.expires_at)}`}</span>
+                        ) : null}
                       </div>
                     </div>
                   </li>

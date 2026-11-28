@@ -1247,6 +1247,26 @@ select tests.check((select (x ->> 'read_count')::int >= 1 and (x ->> 'recipients
   'announcement history shows recipients and reads');
 select tests.logout();
 
+-- الإعلانات تختفي من التطبيق بعد 24 ساعة وتنحذف، والإحصاءات تبقى (24)
+update public.notifications set created_at = now() - interval '25 hours' where type = 'announcement' and data ->> 'announcement_id' = :'ann_id';
+update public.announcements set created_at = now() - interval '25 hours' where id = :'ann_id';
+select count(*) as a_other from public.notifications where user_id = :A and type <> 'announcement' \gset
+select tests.login(:A);
+select tests.check(not exists (select 1 from public.notifications where type = 'announcement' and data ->> 'announcement_id' = :'ann_id'),
+  'announcements disappear from the app after 24 hours');
+select tests.check((select count(*) from public.notifications where type <> 'announcement') = :a_other, 'other notifications are not hidden');
+select tests.throws($$select private.cleanup_announcements()$$, '%permission denied%', 'customers cannot run the announcement cleanup');
+select tests.logout();
+select tests.check(private.cleanup_announcements() >= 2, 'expired announcement notifications are deleted');
+select tests.check(not exists (select 1 from public.notifications where type = 'announcement' and data ->> 'announcement_id' = :'ann_id'),
+  'no expired announcement rows remain');
+select tests.check((select count(*) from public.notifications where user_id = :A and type <> 'announcement') = :a_other, 'cleanup leaves other notifications');
+select tests.check((select cleared_at is not null and final_read_count >= 1 from public.announcements where id = :'ann_id'), 'announcement stats are saved before cleanup');
+select tests.login(:X);
+select tests.check((select (x ->> 'read_count')::int >= 1 and (x ->> 'expired')::boolean from jsonb_array_elements(public.admin_announcements()) x where x ->> 'id' = :'ann_id'),
+  'admin history keeps reads after the notifications are deleted');
+select tests.logout();
+
 -- «ستايلي»: تنسيق الملابس بالذكاء الاصطناعي (21)
 select tests.login(:A);
 select tests.check((public.styli_status() ->> 'access') = 'NOT_TESTER', 'ستايلي starts closed to customers who are not testers');
