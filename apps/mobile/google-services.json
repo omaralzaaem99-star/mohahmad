@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "481534111082",
+    "project_id": "retaj-office-12dc4",
+    "storage_bucket": "retaj-office-12dc4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:481534111082:android:32beb1f70d5641b2b00913",
+        "android_client_info": {
+          "package_name": "com.retaj.office"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC5rg3RkqPvCJeoYTNq4uIDyfazQQB5vFM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

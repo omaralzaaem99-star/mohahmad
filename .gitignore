@@ -24,5 +24,5 @@ supabase/functions/.env
 *.p12
 *.mobileprovision
 credentials.json
-google-services.json
+# google-services.json مسموح بالمستودع: معرّفات Firebase عامة (Expo توصي بهذا)، ومفتاح FCM السري بصفحة Expo فقط
 GoogleService-Info.plist
