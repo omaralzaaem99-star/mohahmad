@@ -11,6 +11,9 @@ export const supabase = createClient(env.supabaseUrl || 'https://not-configured.
     persistSession: true,
     detectSessionInUrl: false,
   },
+  // آيفون فقط: الخادم يطبّق إعدادات آيفون (مثل «ستايلي» بدون شرط Pro، لأن Apple تفرض الشراء داخل التطبيق للميزات الرقمية).
+  // الويب والأندرويد بلا ترويسة (وبالويب تجنّبًا لمشاكل CORS).
+  global: { headers: Platform.OS === 'ios' ? { 'x-retaj-platform': 'ios' } : {} },
 });
 
 // تجديد الجلسة فقط والتطبيق في الواجهة — إرشادات Supabase لـ React Native.

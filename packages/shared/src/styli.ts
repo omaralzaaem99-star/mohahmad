@@ -136,6 +136,8 @@ export interface StyliOutfit {
 
 export interface StyliStatus {
   access: 'OK' | 'OFF' | 'NOT_TESTER' | 'NOT_PRO' | 'AUTH_REQUIRED';
+  /** الجهاز كما شافه الخادم (ios = إعدادات آيفون) */
+  platform?: 'ios' | 'other';
   min_items: number;
   min_tops?: number;
   min_bottoms?: number;

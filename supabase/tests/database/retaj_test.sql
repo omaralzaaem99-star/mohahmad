@@ -1365,6 +1365,37 @@ select tests.login(:X);
 select public.admin_save_styli_settings('{"access":"testers"}');
 select tests.logout();
 
+-- «ستايلي» على آيفون: إعداد منفصل لا يقبل Pro (23)
+select tests.login(:X);
+select tests.throws($$select public.admin_save_styli_settings('{"access_ios":"pro"}')$$, '%styli_settings_access_ios_check%', 'iPhone cannot be limited to Pro subscribers');
+select public.admin_save_styli_settings('{"access":"pro","access_ios":"all"}');
+select tests.check((select access = 'pro' and access_ios = 'all' from public.styli_settings where id), 'admin sets Android and iPhone access separately');
+select tests.logout();
+select tests.login(:B);
+select tests.check((public.styli_status() ->> 'access') = 'NOT_PRO' and (public.styli_status() ->> 'platform') = 'other', 'on Android ستايلي stays for Pro subscribers');
+select set_config('request.headers', '{"x-retaj-platform":"ios"}', false);
+select tests.check((public.styli_status() ->> 'access') = 'OK' and (public.styli_status() ->> 'platform') = 'ios', 'on iPhone ستايلي is open to every registered customer');
+select public.styli_save_profile('male');
+select set_config('request.headers', '', false);
+select tests.logout();
+select tests.check((select platform = 'ios' from public.styli_profiles where user_id = :B), 'the profile remembers the student uses ستايلي on iPhone');
+select tests.check(private.styli_access_on(:B, 'ios') = 'OK' and private.styli_access_on(:B, 'other') = 'NOT_PRO', 'access follows the device');
+select tests.login(:B);
+select public.styli_touch();
+select tests.logout();
+select tests.check((select platform = 'other' from public.styli_profiles where user_id = :B), 'opening ستايلي on Android updates the remembered device');
+select tests.login(:X);
+select public.admin_save_styli_settings('{"access_ios":"off"}');
+select tests.logout();
+select tests.login(:B);
+select set_config('request.headers', '{"x-retaj-platform":"ios"}', false);
+select tests.check((public.styli_status() ->> 'access') = 'OFF', 'admin can turn ستايلي off on iPhone only');
+select set_config('request.headers', '', false);
+select tests.logout();
+select tests.login(:X);
+select public.admin_save_styli_settings('{"access":"testers","access_ios":"all"}');
+select tests.logout();
+
 -- ---------------------------------------------------------------------
 -- النتيجة
 -- ---------------------------------------------------------------------

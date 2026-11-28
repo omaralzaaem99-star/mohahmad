@@ -5,6 +5,7 @@ import { bool, check, num, run, str, type ActionState } from '@/lib/action';
 import { createClient } from '@/lib/supabase/server';
 
 const ACCESS = ['off', 'testers', 'pro', 'all'];
+const ACCESS_IOS = ['off', 'testers', 'all'];
 
 function int(fd: FormData, k: string, label: string, min: number, max: number): number {
   const v = num(fd, k);
@@ -24,6 +25,8 @@ export async function saveStyliSettings(_: ActionState, fd: FormData): Promise<A
     await assertPerm('settings');
     const access = str(fd, 'access');
     if (!ACCESS.includes(access)) throw new ActionError('اختر من يستخدم ستايلي.');
+    const accessIos = str(fd, 'access_ios');
+    if (!ACCESS_IOS.includes(accessIos)) throw new ActionError('اختر من يستخدم ستايلي على آيفون.');
     const model = str(fd, 'ai_model');
     if (!/^[A-Za-z0-9._:-]{2,60}$/.test(model)) throw new ActionError('اسم النموذج بالإنجليزي كما يظهر في OpenAI، مثل gpt-5.4-mini.');
     const time = str(fd, 'notify_time');
@@ -31,6 +34,7 @@ export async function saveStyliSettings(_: ActionState, fd: FormData): Promise<A
 
     const p = {
       access,
+      access_ios: accessIos,
       ai_model: model,
       min_items: int(fd, 'min_items', 'أقل عدد قطع', 5, 200),
       min_tops: int(fd, 'min_tops', 'أقل تيشرتات', 0, 100),

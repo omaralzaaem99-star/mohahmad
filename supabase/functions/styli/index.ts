@@ -16,7 +16,8 @@ const FORMALITY = ['casual', 'smart', 'formal', 'sport', 'uniform'];
 const OCCASIONS = ['study', 'outing', 'occasion', 'sport', 'home'];
 
 type Settings = {
-  access: 'off' | 'testers' | 'pro' | 'all';
+  access: 'off' | 'testers' | 'pro' | 'all'; // أندرويد والموقع
+  access_ios: 'off' | 'testers' | 'all'; // آيفون (Apple ما تقبل فتح ميزة رقمية مقابل دفع خارج المتجر)
   ai_model: string;
   min_items: number;
   min_tops: number;
@@ -100,12 +101,19 @@ async function loadSettings(admin: SupabaseClient): Promise<Settings | null> {
   return (data as Settings) ?? null;
 }
 
-async function access(admin: SupabaseClient, s: Settings, uid: string): Promise<boolean> {
-  if (s.access === 'off') return false;
-  if (s.access === 'all') return true;
+type Platform = 'ios' | 'other';
+// التطبيق على آيفون يرسل x-retaj-platform: ios (نفس قاعدة private.styli_client_platform)
+function platformOf(req: Request): Platform {
+  return (req.headers.get('x-retaj-platform') ?? '').toLowerCase() === 'ios' ? 'ios' : 'other';
+}
+
+async function access(admin: SupabaseClient, s: Settings, uid: string, platform: Platform): Promise<boolean> {
+  const mode = platform === 'ios' ? s.access_ios : s.access;
+  if (mode === 'off') return false;
+  if (mode === 'all') return true;
   const { data } = await admin.from('styli_testers').select('user_id').eq('user_id', uid).maybeSingle();
   if (data) return true;
-  if (s.access !== 'pro') return false;
+  if (mode !== 'pro') return false;
   // نفس قاعدة private.active_pro: اشتراك فعّال ولم تنتهِ مدته
   const { data: pro } = await admin
     .from('pro_subscriptions')
@@ -457,7 +465,7 @@ Deno.serve(async (req) => {
 
     if (action === 'daily') {
       if (!(await verifyInternalSecret(req, 'x-cron-secret', 'CRON_SECRET', 'cron_secret'))) return json({ ok: false, code: 'UNAUTHORIZED' }, 401);
-      if (s.access === 'off' || !s.notify_enabled) return json({ ok: true, done: 0, skipped: 'disabled' });
+      if ((s.access === 'off' && s.access_ios === 'off') || !s.notify_enabled) return json({ ok: true, done: 0, skipped: 'disabled' });
       return await runDaily(admin, s);
     }
 
@@ -531,7 +539,7 @@ ${lines.join('\n')}`;
       const auth = await requireUser(req);
       if (!auth) return json({ ok: false, code: 'AUTH_REQUIRED' }, 401);
       const uid = auth.user.id;
-      if (!(await access(admin, s, uid))) return json({ ok: false, code: 'STYLI_CLOSED' }, 403);
+      if (!(await access(admin, s, uid, platformOf(req)))) return json({ ok: false, code: 'STYLI_CLOSED' }, 403);
 
       if (action === 'tag') {
         const id = String(body?.item_id ?? '');

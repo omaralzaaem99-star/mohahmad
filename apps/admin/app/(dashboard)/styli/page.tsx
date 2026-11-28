@@ -7,6 +7,7 @@ import { addStyliTester, removeStyliTester, saveStyliSettings, testStyli } from 
 
 type Settings = {
   access: 'off' | 'testers' | 'pro' | 'all';
+  access_ios: 'off' | 'testers' | 'all';
   ai_model: string;
   min_items: number;
   min_tops: number;
@@ -44,6 +45,7 @@ const ACCESS = [
   { value: 'pro', label: 'مشتركو Pro (والمختبرون)' },
   { value: 'all', label: 'كل الزبائن المسجلين' },
 ];
+const ACCESS_IOS = ACCESS.filter((a) => a.value !== 'pro');
 const KIND_LABEL: Record<string, string> = {
   tag: 'تصنيف صور القطع',
   outfit: 'تنسيقات يطلبها الطالب',
@@ -85,15 +87,21 @@ export default async function StyliPage() {
 
       <div className="mb-4 space-y-2">
         {s.access === 'off' ? (
-          <Notice tone="attention">ستايلي متوقف ومخفي عن الجميع.</Notice>
+          <Notice tone="attention">أندرويد والموقع: ستايلي متوقف ومخفي.</Notice>
         ) : s.access === 'testers' ? (
-          <Notice tone="info">{`ستايلي مفتوح للمختبرين فقط (${n(o.testers.length)} حساب). باقي الزبائن ما يشوفونه.`}</Notice>
+          <Notice tone="info">{`أندرويد والموقع: ستايلي مفتوح للمختبرين فقط (${n(o.testers.length)} حساب). باقي الزبائن ما يشوفونه.`}</Notice>
         ) : s.access === 'pro' ? (
-          <Notice tone="info">{`ستايلي مفتوح لمشتركي Pro الفعّالين (${n(o.pro_active ?? 0)} مشترك حاليًا) والمختبرين. ينغلق تلقائيًا إذا انتهى الاشتراك أو انلغى.`}</Notice>
+          <Notice tone="info">{`أندرويد والموقع: ستايلي مفتوح لمشتركي Pro الفعّالين (${n(o.pro_active ?? 0)} مشترك حاليًا) والمختبرين. ينغلق تلقائيًا إذا انتهى الاشتراك أو انلغى.`}</Notice>
         ) : (
-          <Notice tone="success">ستايلي مفتوح لكل الزبائن المسجلين.</Notice>
+          <Notice tone="success">أندرويد والموقع: ستايلي مفتوح لكل الزبائن المسجلين.</Notice>
         )}
-        <Notice tone="info">شاشات ستايلي داخل التطبيق تصل مع تحديث التطبيق القادم. الخادم والإعدادات هنا جاهزة من الآن.</Notice>
+        {s.access_ios === 'off' ? (
+          <Notice tone="attention">آيفون: ستايلي متوقف ومخفي.</Notice>
+        ) : s.access_ios === 'testers' ? (
+          <Notice tone="info">آيفون: ستايلي مفتوح للمختبرين فقط.</Notice>
+        ) : (
+          <Notice tone="success">آيفون: ستايلي مفتوح لكل الزبائن المسجلين.</Notice>
+        )}
       </div>
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -111,8 +119,15 @@ export default async function StyliPage() {
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
         <Section title="الإعدادات">
           <ActionForm action={saveStyliSettings} className="space-y-5">
+            <fieldset className="space-y-3">
+              <legend className="mb-2 font-semibold">من يستخدم ستايلي</legend>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Select label="أندرويد والموقع" name="access" defaultValue={s.access} options={ACCESS} />
+                <Select label="آيفون" name="access_ios" defaultValue={s.access_ios} options={ACCESS_IOS} />
+              </div>
+              <p className="text-[12px] text-muted">آيفون ما بيه خيار Pro: Apple تفرض الشراء من داخل App Store لأي ميزة رقمية تنفتح مقابل دفع، واشتراك Pro يندفع بـ SwiftPay.</p>
+            </fieldset>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Select label="من يستخدم ستايلي" name="access" defaultValue={s.access} options={ACCESS} />
               <Input label="نموذج OpenAI" name="ai_model" ltr required defaultValue={s.ai_model} hint="gpt-5.4-mini يكفي ويوازن بين الجودة والتكلفة" />
             </div>
 
