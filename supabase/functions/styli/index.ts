@@ -474,6 +474,49 @@ Deno.serve(async (req) => {
       });
     }
 
+    // اختبار حقيقي للذكاء الاصطناعي بخزانة تجريبية ثابتة (للجدولة فقط، بلا كتابة بيانات طلاب)
+    if (action === 'selftest') {
+      if (!(await verifyInternalSecret(req, 'x-cron-secret', 'CRON_SECRET', 'cron_secret'))) return json({ ok: false, code: 'UNAUTHORIZED' }, 401);
+      // صورة 32×32 رمادية: تختبر قبول صيغة الصورة (المتوقع: ليست ملابس)
+      const png = 'iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAJ0lEQVR42u3NMQ0AAAwDoPpXVllVsWMJGCA9FoFAIBAIBAKBQPAlGGDXYIje2qgoAAAAAElFTkSuQmCC';
+      const tag = await callAI<Tag>(s.ai_model, [
+        { type: 'input_text', text: TAG_PROMPT },
+        { type: 'input_image', image_url: `data:image/png;base64,${png}`, detail: 'low' },
+      ], 'wardrobe_item', TAG_SCHEMA, 1200);
+      await log(admin, null, 'ping', s.ai_model, tag);
+      const demo: Item[] = [
+        { id: 'a', category: 'top', label: 'قميص أبيض قطني', colors: ['white'], pattern: 'solid', seasons: ['spring', 'autumn', 'winter'], formality: 'smart' },
+        { id: 'b', category: 'top', label: 'كنزة كحلية', colors: ['navy'], pattern: 'solid', seasons: ['winter', 'autumn'], formality: 'casual' },
+        { id: 'c', category: 'bottom', label: 'بنطلون جينز أزرق', colors: ['blue'], pattern: 'solid', seasons: ['winter', 'autumn', 'spring'], formality: 'casual' },
+        { id: 'd', category: 'bottom', label: 'بنطلون بيج', colors: ['beige'], pattern: 'solid', seasons: ['spring', 'summer', 'autumn'], formality: 'smart' },
+        { id: 'e', category: 'shoes', label: 'حذاء رياضي أبيض', colors: ['white'], pattern: 'solid', seasons: ['spring', 'summer', 'autumn', 'winter'], formality: 'casual' },
+        { id: 'f', category: 'shoes', label: 'حذاء جلد بني', colors: ['brown'], pattern: 'solid', seasons: ['autumn', 'winter'], formality: 'smart' },
+        { id: 'g', category: 'outerwear', label: 'جاكيت جلد أسود', colors: ['black'], pattern: 'solid', seasons: ['winter'], formality: 'casual' },
+      ];
+      const lines = demo.map((it, i) => `${i + 1}. ${it.category} | ${it.label} | ${it.colors.join('+')} | ${it.pattern} | ${it.formality} | ${it.seasons.join(',')}`);
+      const prompt = `You are a friendly personal stylist for a male student in Iraq.
+Build ONE outfit using ONLY pieces from the wardrobe list below, referring to them by their numbers.
+Today: ${SEASON_TEXT[seasonNow()]} in Baghdad. Occasion: ${OCCASION_TEXT.study}.
+Rules:
+- One bottom with one or two tops. Exactly one pair of shoes. At most one outerwear.
+- title_ar: a short catchy Arabic title (max 6 words). explanation_ar: one or two short Arabic sentences. color_tip_ar: one short Arabic tip about the colors.
+Wardrobe (number. category | name | colors | pattern | formality | seasons):
+${lines.join('\n')}`;
+      const out = await callAI<OutfitAI>(s.ai_model, [{ type: 'input_text', text: prompt }], 'outfit', OUTFIT_SCHEMA, 2500);
+      await log(admin, null, 'ping', s.ai_model, out);
+      const picked = out.ok ? [...new Set(out.data.items)].filter((n) => n >= 1 && n <= demo.length).map((n) => demo[n - 1]) : [];
+      return json({
+        ok: tag.ok && out.ok,
+        model: s.ai_model,
+        tag: tag.ok ? { is_clothing: tag.data.is_clothing, has_person: tag.data.has_person, category: tag.data.category } : { error: tag.error },
+        tag_usage: tag.usage,
+        outfit: out.ok
+          ? { items: picked.map((i) => i.label), problem: outfitProblem(picked, true), title: out.data.title_ar, explanation: out.data.explanation_ar, tip: out.data.color_tip_ar }
+          : { error: out.error },
+        outfit_usage: out.usage,
+      });
+    }
+
     if (action === 'tag' || action === 'outfit') {
       const auth = await requireUser(req);
       if (!auth) return json({ ok: false, code: 'AUTH_REQUIRED' }, 401);
