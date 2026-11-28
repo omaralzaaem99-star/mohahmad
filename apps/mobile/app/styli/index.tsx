@@ -205,7 +205,7 @@ export default function StyliHome() {
       {uploads.length ? (
         <View style={styles.grid}>
           {uploads.map((u) => (
-            <Pressable key={u.key} onPress={u.stage === 'error' ? () => setUploads((x) => x.filter((y) => y.key !== u.key)) : undefined} style={[styles.cell, { width: (width - space.lg * 2 - space.sm * 2) / 3, backgroundColor: c.raised, borderColor: u.stage === 'error' ? c.danger : c.rule }]}>
+            <Pressable key={u.key} onPress={u.stage === 'error' ? () => setUploads((x) => x.filter((y) => y.key !== u.key)) : undefined} style={[styles.cell, { width: (width - space.lg * 2 - space.sm * 2) / 3, height: (width - space.lg * 2 - space.sm * 2) / 3, backgroundColor: c.raised, borderColor: u.stage === 'error' ? c.danger : c.rule }]}>
               <Image source={{ uri: u.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
               <View style={[StyleSheet.absoluteFill, styles.veil]}>
                 {u.stage === 'error' ? <Ionicons name="alert-circle" size={26} color="#FFFFFF" /> : <ActivityIndicator color="#FFFFFF" />}
@@ -246,7 +246,7 @@ export default function StyliHome() {
 function Intro({ status }: { status: StyliStatus }) {
   const c = useColors();
   const steps: { icon: keyof typeof Ionicons.glyphMap; title: string; body: string }[] = [
-    { icon: 'camera-outline', title: 'صوّر ملابسك', body: `قطعة قطعة، على الأقل ${status.min_items} قطعة: فوقاني وجوّاني وأحذية.` },
+    { icon: 'camera-outline', title: 'صوّر ملابسك', body: `قطعة قطعة، على الأقل ${status.min_items} قطعة: تيشرتات وبنطلونات وأحذية.` },
     { icon: 'sparkles-outline', title: 'ستايلي يتعرف عليها', body: 'يعرف نوع كل قطعة ولونها وموسمها، وتگدر تصحّح أي شي.' },
     { icon: 'sunny-outline', title: 'تنسيقة كل صبح', body: `توصلك بإشعار الساعة ${status.notify_time ?? '07:00'} من ملابسك أنت، تناسب الجو والدوام.` },
   ];
@@ -278,8 +278,8 @@ function Progress({ status }: { status: StyliStatus }) {
   const k = status.counts!;
   const one = k.one_piece;
   const rows = [
-    { label: 'فوقاني', have: k.tops + one, need: status.min_tops ?? 0 },
-    { label: 'جوّاني', have: k.bottoms + one, need: status.min_bottoms ?? 0 },
+    { label: 'تيشرتات', have: k.tops + one, need: status.min_tops ?? 0 },
+    { label: 'بنطلون', have: k.bottoms + one, need: status.min_bottoms ?? 0 },
     { label: 'أحذية', have: k.shoes, need: status.min_shoes ?? 0 },
   ];
   const ratio = Math.min(1, k.ready / Math.max(1, status.min_items));
@@ -304,7 +304,7 @@ function Progress({ status }: { status: StyliStatus }) {
         ))}
       </View>
       {k.pending ? <AppText variant="caption" tone="muted">{`${k.pending} قطعة بعدها تتصنّف…`}</AppText> : null}
-      <AppText variant="caption" tone="faint">الفستان والعباية والدشداشة تنحسب فوقاني وجوّاني.</AppText>
+      <AppText variant="caption" tone="faint">الفستان والعباية والدشداشة تنحسب تيشرت وبنطلون.</AppText>
     </Sheet>
   );
 }
@@ -317,7 +317,7 @@ function ItemCell({ item, uri, size }: { item: StyliItem; uri?: string; size: nu
       accessibilityRole="button"
       accessibilityLabel={item.label ?? 'قطعة'}
       onPress={() => router.push({ pathname: '/styli/item/[id]', params: { id: item.id } })}
-      style={({ pressed }) => [styles.cell, { width: size, backgroundColor: c.raised, borderColor: rejected ? c.danger : c.rule, opacity: pressed ? 0.85 : 1 }]}
+      style={({ pressed }) => [styles.cell, { width: size, height: size, backgroundColor: c.raised, borderColor: rejected ? c.danger : c.rule, opacity: pressed ? 0.85 : 1 }]}
     >
       {uri && !rejected ? <Image source={{ uri, cacheKey: item.image_path }} style={StyleSheet.absoluteFill} contentFit="cover" transition={120} /> : null}
       {rejected ? (
@@ -404,7 +404,7 @@ const styles = StyleSheet.create({
   rowCenter: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  cell: { aspectRatio: 1, borderRadius: radius.control, overflow: 'hidden', borderWidth: 1 },
+  cell: { borderRadius: radius.control, overflow: 'hidden', borderWidth: 1 },
   veil: { backgroundColor: 'rgba(10,20,18,0.5)', alignItems: 'center', justifyContent: 'center', gap: 4, padding: 6 },
   center: { alignItems: 'center', justifyContent: 'center', gap: 4 },
   bar: { height: 10, borderRadius: radius.pill, overflow: 'hidden' },

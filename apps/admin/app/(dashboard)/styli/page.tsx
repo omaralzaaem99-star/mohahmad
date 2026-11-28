@@ -116,11 +116,11 @@ export default async function StyliPage() {
               <legend className="mb-2 font-semibold">الخزانة</legend>
               <div className="grid gap-3 sm:grid-cols-4">
                 <Input label="أقل عدد قطع" name="min_items" type="number" min={5} max={200} required defaultValue={s.min_items} />
-                <Input label="أقل فوقاني" name="min_tops" type="number" min={0} max={100} required defaultValue={s.min_tops} />
-                <Input label="أقل جوّاني" name="min_bottoms" type="number" min={0} max={100} required defaultValue={s.min_bottoms} />
+                <Input label="أقل تيشرتات" name="min_tops" type="number" min={0} max={100} required defaultValue={s.min_tops} />
+                <Input label="أقل بنطلونات" name="min_bottoms" type="number" min={0} max={100} required defaultValue={s.min_bottoms} />
                 <Input label="أقل أحذية" name="min_shoes" type="number" min={0} max={100} required defaultValue={s.min_shoes} />
               </div>
-              <p className="text-[12px] text-muted">الفستان والعباية والدشداشة تُحسب فوقاني وجوّاني معًا. التنسيقة تبدأ بعد ما يكمل الطالب هذه الأعداد.</p>
+              <p className="text-[12px] text-muted">الفستان والعباية والدشداشة تُحسب تيشرت وبنطلون معًا. التنسيقة تبدأ بعد ما يكمل الطالب هذه الأعداد.</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Input label="أكثر عدد قطع" name="max_items" type="number" min={10} max={300} required defaultValue={s.max_items} />
                 <Input label="أقصى رفع باليوم" name="daily_uploads" type="number" min={1} max={300} required defaultValue={s.daily_uploads} />

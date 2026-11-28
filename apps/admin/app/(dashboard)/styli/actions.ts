@@ -33,8 +33,8 @@ export async function saveStyliSettings(_: ActionState, fd: FormData): Promise<A
       access,
       ai_model: model,
       min_items: int(fd, 'min_items', 'أقل عدد قطع', 5, 200),
-      min_tops: int(fd, 'min_tops', 'أقل فوقاني', 0, 100),
-      min_bottoms: int(fd, 'min_bottoms', 'أقل جوّاني', 0, 100),
+      min_tops: int(fd, 'min_tops', 'أقل تيشرتات', 0, 100),
+      min_bottoms: int(fd, 'min_bottoms', 'أقل بنطلونات', 0, 100),
       min_shoes: int(fd, 'min_shoes', 'أقل أحذية', 0, 100),
       max_items: int(fd, 'max_items', 'أكثر عدد قطع', 10, 300),
       daily_uploads: int(fd, 'daily_uploads', 'الرفع باليوم', 1, 300),
@@ -47,7 +47,7 @@ export async function saveStyliSettings(_: ActionState, fd: FormData): Promise<A
       price_out_per_m: price(fd, 'price_out_per_m'),
     };
     if (p.min_tops + p.min_bottoms + p.min_shoes > p.min_items) {
-      throw new ActionError('مجموع أقل فوقاني وجوّاني وأحذية لازم يكون أصغر من أو يساوي أقل عدد قطع.');
+      throw new ActionError('مجموع أقل تيشرتات وبنطلونات وأحذية لازم يكون أصغر من أو يساوي أقل عدد قطع.');
     }
     if (p.min_items > p.max_items) throw new ActionError('أقل عدد قطع لازم يكون أصغر من أكثر عدد قطع.');
 

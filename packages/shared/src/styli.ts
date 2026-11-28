@@ -15,8 +15,8 @@ export type StyliCity =
   | 'hillah' | 'ramadi' | 'nasiriyah' | 'amarah' | 'kut' | 'diwaniyah' | 'samawah' | 'baqubah' | 'tikrit';
 
 export const STYLI_CATEGORIES: { value: StyliCategory; label: string; icon: string }[] = [
-  { value: 'top', label: 'فوقاني', icon: 'shirt-outline' },
-  { value: 'bottom', label: 'جوّاني', icon: 'resize-outline' },
+  { value: 'top', label: 'تيشرت / قميص', icon: 'shirt-outline' },
+  { value: 'bottom', label: 'بنطلون / تنورة', icon: 'resize-outline' },
   { value: 'dress', label: 'فستان', icon: 'woman-outline' },
   { value: 'abaya', label: 'عباية / دشداشة', icon: 'body-outline' },
   { value: 'outerwear', label: 'جاكيت / معطف', icon: 'snow-outline' },
