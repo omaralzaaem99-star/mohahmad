@@ -36,6 +36,8 @@ export type PublicSettings = {
   privacy_text: string;
   refund_text: string;
   payment_terms_text: string | null;
+  play_store_url: string | null;
+  app_store_url: string | null;
   updated_at: string;
 };
 
@@ -48,7 +50,7 @@ export const getPublicSettings = cache(async (): Promise<PublicSettings | null> 
     const { data, error } = await sb
       .from('store_settings')
       .select(
-        'name, slogan, legal_name, phone, whatsapp, address, map_url, working_hours, terms_version, terms_text, privacy_text, refund_text, payment_terms_text, updated_at',
+        'name, slogan, legal_name, phone, whatsapp, address, map_url, working_hours, terms_version, terms_text, privacy_text, refund_text, payment_terms_text, play_store_url, app_store_url, updated_at',
       )
       .eq('id', true)
       .maybeSingle();

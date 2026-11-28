@@ -72,6 +72,26 @@ export async function saveLegal(_: ActionState, fd: FormData): Promise<ActionSta
   });
 }
 
+/** روابط التطبيق في Google Play وApp Store — تظهر أزرارًا في الموقع بدل رابط APK و«آيفون قريبًا» */
+export async function saveAppLinks(_: ActionState, fd: FormData): Promise<ActionState> {
+  return run(async () => {
+    await assertPerm('settings');
+    const play = str(fd, 'play_store_url').trim();
+    const ios = str(fd, 'app_store_url').trim();
+    if (play && (play.length > 300 || !/^https:\/\/play\.google\.com\/store\/apps\/details\?id=[A-Za-z0-9._]+/.test(play))) {
+      throw new ActionError('رابط Google Play لازم يبدأ بـ https://play.google.com/store/apps/details?id=');
+    }
+    if (ios && (ios.length > 300 || !/^https:\/\/apps\.apple\.com\/[A-Za-z0-9/_.?=&%-]+$/.test(ios))) {
+      throw new ActionError('رابط App Store لازم يبدأ بـ https://apps.apple.com/');
+    }
+    const supabase = await createClient();
+    check(await supabase.from('store_settings').update({ play_store_url: play || null, app_store_url: ios || null }).eq('id', true));
+    revalidatePath('/settings');
+    revalidatePath('/site', 'layout');
+    return 'تم حفظ روابط المتاجر، وتظهر في الموقع مباشرة.';
+  });
+}
+
 /** أقسام التطبيق: «ظاهر» و«متوفر» ورسالة عدم التوفر والترتيب، و«حكايتي» بنفس المفتاحين */
 export async function saveSections(_: ActionState, fd: FormData): Promise<ActionState> {
   return run(async () => {

@@ -85,6 +85,9 @@ export interface StoreSettings {
   payment_terms_text?: string | null;
   /** الاسم الرسمي في تذييل الموقع وصفحاته */
   legal_name?: string | null;
+  /** روابط التطبيق بعد النشر (تظهر في الموقع) */
+  play_store_url?: string | null;
+  app_store_url?: string | null;
 }
 
 export interface Category {

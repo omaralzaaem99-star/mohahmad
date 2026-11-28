@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Icon } from '@/components/site';
+import { Icon, StoreButton } from '@/components/site';
 import { SITE, getPublicSettings, groupHours, telHref, waHref } from '@/lib/site';
 
 export const revalidate = 300;
@@ -35,17 +35,22 @@ export default async function HomePage() {
           <p className="lede">
             ارفع ملفك من تطبيق مكتب ريتاج، اختر الطباعة والتجليد، وادفع إلكترونيًا. نجهّز طلبك في مكتبنا بكركوك، وتستلمه بنفسك أو يوصلك لباب البيت.
           </p>
-          <div className="rs-cta">
-            <a href={SITE.apkUrl} className="rs-btn">
-              <Icon name="android" size={20} />
-              تنزيل التطبيق لأندرويد
-            </a>
+          <div className="rs-cta" id="download">
+            {s?.play_store_url ? (
+              <StoreButton href={s.play_store_url} icon="play" store="Google Play" />
+            ) : (
+              <a href={SITE.apkUrl} className="rs-btn">
+                <Icon name="android" size={20} />
+                تنزيل التطبيق لأندرويد
+              </a>
+            )}
+            {s?.app_store_url ? <StoreButton href={s.app_store_url} icon="mobile" store="App Store" /> : null}
             <a href={SITE.webAppUrl} className="rs-btn ghost">
               <Icon name="globe" size={20} />
               افتح التطبيق من المتصفح
             </a>
           </div>
-          <p className="note">نسخة آيفون قريبًا.</p>
+          {s?.app_store_url ? null : <p className="note">نسخة آيفون قريبًا.</p>}
         </div>
 
         <div className="slip" role="img" aria-label="مثال على طلب طباعة: استلمنا الملف وطُبع وهو جاهز للاستلام">

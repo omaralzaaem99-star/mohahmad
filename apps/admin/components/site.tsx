@@ -66,6 +66,13 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M9 21v-2.5M15 21v-2.5M8 4.5l1.2 1.6M16 4.5l-1.2 1.6" />
     </>
   ),
+  play: <path d="M7.5 4.8v14.4a.8.8 0 0 0 1.2.7l11.4-7.2a.8.8 0 0 0 0-1.4L8.7 4.1a.8.8 0 0 0-1.2.7z" />,
+  mobile: (
+    <>
+      <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" />
+      <path d="M10.5 18.5h3" />
+    </>
+  ),
   globe: (
     <>
       <circle cx="12" cy="12" r="8.5" />
@@ -153,6 +160,19 @@ export function LegalText({ text }: { text: string | null | undefined }) {
         ),
       )}
     </div>
+  );
+}
+
+/** زر متجر (Google Play / App Store) بأيقونة وسطرين */
+export function StoreButton({ href, icon, store }: { href: string; icon: 'play' | 'mobile'; store: string }) {
+  return (
+    <a href={href} className="rs-store" target="_blank" rel="noopener noreferrer">
+      <Icon name={icon} size={26} />
+      <span>
+        <small>نزّله من</small>
+        <b>{store}</b>
+      </span>
+    </a>
   );
 }
 

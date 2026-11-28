@@ -309,3 +309,10 @@ cd apps/mobile && npx eas init && npm run build:dev:android   # .env وeas.json 
 - اللوحة patch22: ملفات الموقع مرفوعة مباشرة بمساراتها، وتعديلات الملفات الموجودة بـ `patch22.json` محمي بـ sha256 داخل unpack.cjs.
 - زر «تنزيل التطبيق» يشير إلى `retaj-web.vercel.app/downloads/retaj-latest.apk` (بعده 1.4.3 بالمفتاح القديم — يتحدث بعد بناء 1.5.1).
 
+### روابط المتاجر من لوحة الإدارة (2026-11-28)
+- الهجرة 26 (`20261128000026_app_store_links.sql`) مطبّقة: `store_settings.play_store_url` (يبدأ بـ https://play.google.com/store/apps/details?id=) و`app_store_url` (https://apps.apple.com/…).
+- الإعدادات ← «روابط التطبيق في المتاجر» (`saveAppLinks`، يحدّث صفحات الموقع فورًا بـ revalidatePath).
+- الموقع: إذا وُجد رابط Google Play يظهر زر «نزّله من Google Play» بدل زر APK، وإذا وُجد رابط App Store يظهر زره وتختفي «نسخة آيفون قريبًا». زر «حمّل التطبيق» بالرأس يودي لأزرار التنزيل (/#download).
+- أيقونات عامة (مثلث تشغيل وهاتف)، بدون شعارات Google أو Apple.
+- اللوحة patch23 (تعديلات فقط بـ patch23.json محمي بـ sha256). اختبارات قاعدة البيانات: 403 ناجح.
+

@@ -38,7 +38,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
             <a href="/#visit">زورنا</a>
             <a href="/contact">اتصل بنا</a>
           </nav>
-          <a href={SITE.apkUrl} className="rs-btn small">
+          <a href="/#download" className="rs-btn small">
             حمّل التطبيق
           </a>
         </div>

@@ -134,6 +134,40 @@ html:has(.rs) {
   font-size: 15px;
 }
 
+/* زر المتجر: داكن بسطرين (نزّله من / اسم المتجر) */
+.rs-store {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 18px 6px 20px;
+  border-radius: 12px;
+  background: var(--rs-night);
+  color: #fff !important;
+  text-decoration: none;
+  transition: background-color 0.15s;
+}
+.rs-store:hover {
+  background: #1a2d2a;
+}
+.rs-store span {
+  display: grid;
+  line-height: 1.25;
+}
+.rs-store small {
+  font-size: 12px;
+  color: #b7cbc6;
+}
+.rs-store b {
+  font-size: 17px;
+  font-weight: 700;
+  direction: ltr;
+  text-align: start;
+}
+#download {
+  scroll-margin-top: 90px;
+}
+
 /* ---------- البطل ---------- */
 .rs-hero {
   display: grid;

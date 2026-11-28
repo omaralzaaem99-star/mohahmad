@@ -1416,6 +1416,22 @@ select tests.login(:X);
 select public.admin_save_styli_settings('{"access":"testers","access_ios":"all"}');
 select tests.logout();
 
+-- روابط التطبيق في المتاجر (26)
+select tests.login(:X);
+update public.store_settings set play_store_url = 'https://play.google.com/store/apps/details?id=com.retaj.office',
+  app_store_url = 'https://apps.apple.com/iq/app/retaj/id1234567890' where id;
+select tests.check((select play_store_url is not null and app_store_url is not null from public.store_settings where id), 'admin saves the store links');
+select tests.throws($$update public.store_settings set play_store_url = 'https://evil.example/app' where id$$, '%store_settings_play_store_url%', 'only Google Play links are accepted');
+select tests.throws($$update public.store_settings set app_store_url = 'javascript:alert(1)' where id$$, '%store_settings_app_store_url%', 'only App Store links are accepted');
+select tests.logout();
+select tests.login(:A);
+update public.store_settings set play_store_url = null where id;
+select tests.logout();
+select tests.check((select play_store_url is not null from public.store_settings where id), 'customers cannot change the store links');
+select tests.check(exists (select 1 from public.store_settings where id and play_store_url is not null)
+  and (select has_column_privilege('anon', 'public.store_settings', 'app_store_url', 'select')), 'store links are readable by the public site');
+update public.store_settings set play_store_url = null, app_store_url = null where id;
+
 -- ---------------------------------------------------------------------
 -- النتيجة
 -- ---------------------------------------------------------------------

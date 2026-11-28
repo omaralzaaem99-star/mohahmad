@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { ActionForm, Check, Input, Submit, Textarea } from '@/components/forms';
 import { ImageUpload } from '@/components/ImageUpload';
 import { Notice, PageHeader, Pill, Section } from '@/components/ui';
-import { saveLegal, saveSections, saveSettings } from './actions';
+import { saveAppLinks, saveLegal, saveSections, saveSettings } from './actions';
 
 const CANCELLABLE: OrderStatus[] = ['pending_review', 'awaiting_customer_approval', 'confirmed'];
 
@@ -148,6 +148,32 @@ export default async function SettingsPage() {
         </Section>
 
         <div className="space-y-6">
+          <Section title="روابط التطبيق في المتاجر">
+            <ActionForm action={saveAppLinks} className="space-y-3">
+              <Input
+                label="Google Play (أندرويد)"
+                name="play_store_url"
+                type="url"
+                ltr
+                maxLength={300}
+                placeholder="https://play.google.com/store/apps/details?id=com.retaj.office"
+                defaultValue={s.play_store_url ?? ''}
+                hint="بعد نشر التطبيق على Google Play. إذا بقي فارغًا يبقى زر تنزيل ملف APK."
+              />
+              <Input
+                label="App Store (آيفون)"
+                name="app_store_url"
+                type="url"
+                ltr
+                maxLength={300}
+                placeholder="https://apps.apple.com/iq/app/..."
+                defaultValue={s.app_store_url ?? ''}
+                hint="بعد نشر التطبيق على App Store. إذا بقي فارغًا تبقى جملة «نسخة آيفون قريبًا»."
+              />
+              <p className="text-[12px] text-muted">تظهر أزرار المتجرين بأيقوناتها في الصفحة الرئيسية للموقع، وزر «حمّل التطبيق» أعلى كل صفحة يوديها.</p>
+              <Submit variant="outline">حفظ الروابط</Submit>
+            </ActionForm>
+          </Section>
           <Section title="الشروط والخصوصية والاسترجاع">
             <p className="mb-3 text-[13px] text-muted">النسخة الحالية: <bdi className="ltr">{s.terms_version}</bdi></p>
             <ActionForm action={saveLegal} className="space-y-3">
