@@ -1322,6 +1322,49 @@ select tests.login(:A);
 select tests.check((public.styli_status() ->> 'access') = 'NOT_TESTER', 'removing a tester closes ستايلي for them again');
 select tests.logout();
 
+-- «ستايلي» لمشتركين Pro (22)
+insert into public.pro_subscriptions (user_id, partner_id, plan_version_id, first_activated_at, current_period_start, expires_at)
+values (:A, (select id from public.partners limit 1), (select id from public.pro_plan_versions order by version limit 1), now(), now(), now() + interval '30 days')
+on conflict (user_id) do update set status = 'active', expires_at = excluded.expires_at;
+select tests.login(:X);
+select tests.throws($$select public.admin_save_styli_settings('{"access":"vip"}')$$, '%styli_settings_access_check%', 'unknown ستايلي access modes are refused');
+select public.admin_save_styli_settings('{"access":"pro"}');
+select tests.check((select access = 'pro' from public.styli_settings where id), 'admin opens ستايلي for Pro subscribers');
+select tests.check((public.admin_styli_overview() ->> 'pro_active')::int >= 1, 'admin overview counts active Pro subscribers');
+select tests.logout();
+select tests.check((select (private.active_pro(:B)).user_id is null), 'the second customer has no Pro subscription');
+select tests.login(:A);
+select tests.check((public.styli_status() ->> 'access') = 'OK', 'an active Pro subscriber can open ستايلي');
+select tests.logout();
+delete from public.styli_outfits where user_id = :A;
+select tests.check(exists (select 1 from public.styli_daily_candidates() c where c = :A), 'Pro subscribers are included in the morning outfit run');
+select tests.login(:B);
+select tests.check((public.styli_status() ->> 'access') = 'NOT_PRO', 'customers without Pro are told ستايلي is for Pro');
+select tests.throws($$select public.styli_save_profile('male')$$, '%STYLI_CLOSED%', 'customers without Pro cannot open ستايلي');
+select tests.logout();
+select tests.login(:X);
+select public.admin_styli_add_tester('07811111111');
+select tests.logout();
+select tests.login(:B);
+select tests.check((public.styli_status() ->> 'access') = 'OK', 'testers keep access in Pro mode without subscribing');
+select tests.logout();
+select tests.login(:X);
+select public.admin_styli_remove_tester(:B);
+select tests.logout();
+update public.pro_subscriptions set expires_at = now() - interval '1 minute' where user_id = :A;
+select tests.login(:A);
+select tests.check((public.styli_status() ->> 'access') = 'NOT_PRO', 'ستايلي closes when the Pro subscription expires');
+select tests.logout();
+select tests.check(not exists (select 1 from public.styli_daily_candidates() c where c = :A), 'expired Pro subscribers get no morning outfit');
+update public.pro_subscriptions set expires_at = now() + interval '30 days', status = 'cancelled' where user_id = :A;
+select tests.login(:A);
+select tests.check((public.styli_status() ->> 'access') = 'NOT_PRO', 'ستايلي closes when the Pro subscription is cancelled');
+select tests.logout();
+delete from public.pro_subscriptions where user_id = :A;
+select tests.login(:X);
+select public.admin_save_styli_settings('{"access":"testers"}');
+select tests.logout();
+
 -- ---------------------------------------------------------------------
 -- النتيجة
 -- ---------------------------------------------------------------------

@@ -135,7 +135,7 @@ export interface StyliOutfit {
 }
 
 export interface StyliStatus {
-  access: 'OK' | 'OFF' | 'NOT_TESTER' | 'AUTH_REQUIRED';
+  access: 'OK' | 'OFF' | 'NOT_TESTER' | 'NOT_PRO' | 'AUTH_REQUIRED';
   min_items: number;
   min_tops?: number;
   min_bottoms?: number;

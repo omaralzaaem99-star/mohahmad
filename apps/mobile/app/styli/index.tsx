@@ -104,6 +104,19 @@ export default function StyliHome() {
   if (status.isLoading) return <Screen back title="ستايلي"><Loading /></Screen>;
   if (status.error) return <Screen back title="ستايلي"><ErrorState error={status.error} onRetry={status.refetch} /></Screen>;
   const s = status.data!;
+  if (s.access === 'NOT_PRO') {
+    return (
+      <Screen back title="ستايلي">
+        <EmptyState
+          icon="sparkles-outline"
+          title="ستايلي لمشتركين Pro"
+          body="اشترك بـ Pro حتى تفتح ستايلي وتوصلك كل صبح تنسيقة من ملابسك."
+          action="اشتراك Pro"
+          onAction={() => router.push('/pro')}
+        />
+      </Screen>
+    );
+  }
   if (s.access !== 'OK') {
     return (
       <Screen back title="ستايلي">

@@ -6,7 +6,7 @@ import { Empty, Notice, PageHeader, Pill, Section } from '@/components/ui';
 import { addStyliTester, removeStyliTester, saveStyliSettings, testStyli } from './actions';
 
 type Settings = {
-  access: 'off' | 'testers' | 'all';
+  access: 'off' | 'testers' | 'pro' | 'all';
   ai_model: string;
   min_items: number;
   min_tops: number;
@@ -33,6 +33,7 @@ type Overview = {
   rejected: number;
   outfits_today: number;
   calls_today: number;
+  pro_active?: number;
   usage: Usage[];
   testers: Tester[];
 };
@@ -40,6 +41,7 @@ type Overview = {
 const ACCESS = [
   { value: 'off', label: 'متوقف — مخفي عن الجميع' },
   { value: 'testers', label: 'المختبرون فقط' },
+  { value: 'pro', label: 'مشتركو Pro (والمختبرون)' },
   { value: 'all', label: 'كل الزبائن المسجلين' },
 ];
 const KIND_LABEL: Record<string, string> = {
@@ -86,6 +88,8 @@ export default async function StyliPage() {
           <Notice tone="attention">ستايلي متوقف ومخفي عن الجميع.</Notice>
         ) : s.access === 'testers' ? (
           <Notice tone="info">{`ستايلي مفتوح للمختبرين فقط (${n(o.testers.length)} حساب). باقي الزبائن ما يشوفونه.`}</Notice>
+        ) : s.access === 'pro' ? (
+          <Notice tone="info">{`ستايلي مفتوح لمشتركي Pro الفعّالين (${n(o.pro_active ?? 0)} مشترك حاليًا) والمختبرين. ينغلق تلقائيًا إذا انتهى الاشتراك أو انلغى.`}</Notice>
         ) : (
           <Notice tone="success">ستايلي مفتوح لكل الزبائن المسجلين.</Notice>
         )}

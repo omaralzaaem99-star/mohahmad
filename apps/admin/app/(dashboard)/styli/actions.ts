@@ -4,7 +4,7 @@ import { ActionError, assertPerm } from '@/lib/auth';
 import { bool, check, num, run, str, type ActionState } from '@/lib/action';
 import { createClient } from '@/lib/supabase/server';
 
-const ACCESS = ['off', 'testers', 'all'];
+const ACCESS = ['off', 'testers', 'pro', 'all'];
 
 function int(fd: FormData, k: string, label: string, min: number, max: number): number {
   const v = num(fd, k);

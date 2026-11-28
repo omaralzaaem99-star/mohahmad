@@ -16,7 +16,7 @@ const FORMALITY = ['casual', 'smart', 'formal', 'sport', 'uniform'];
 const OCCASIONS = ['study', 'outing', 'occasion', 'sport', 'home'];
 
 type Settings = {
-  access: 'off' | 'testers' | 'all';
+  access: 'off' | 'testers' | 'pro' | 'all';
   ai_model: string;
   min_items: number;
   min_tops: number;
@@ -104,7 +104,17 @@ async function access(admin: SupabaseClient, s: Settings, uid: string): Promise<
   if (s.access === 'off') return false;
   if (s.access === 'all') return true;
   const { data } = await admin.from('styli_testers').select('user_id').eq('user_id', uid).maybeSingle();
-  return !!data;
+  if (data) return true;
+  if (s.access !== 'pro') return false;
+  // نفس قاعدة private.active_pro: اشتراك فعّال ولم تنتهِ مدته
+  const { data: pro } = await admin
+    .from('pro_subscriptions')
+    .select('user_id')
+    .eq('user_id', uid)
+    .eq('status', 'active')
+    .gt('expires_at', new Date().toISOString())
+    .maybeSingle();
+  return !!pro;
 }
 
 async function countLog(admin: SupabaseClient, f: { uid?: string; kind?: string; okOnly?: boolean }): Promise<number> {
