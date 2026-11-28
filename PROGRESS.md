@@ -287,3 +287,9 @@ cd apps/mobile && npx eas init && npm run build:dev:android   # .env وeas.json 
 - وظيفة styli v5، واللوحة patch20 (اختياران: «أندرويد والموقع» و«آيفون»).
 - اختبارات قاعدة البيانات: 390 ناجح.
 
+### الإعلانات: ربط Firebase جاهز بالكود (2026-11-28)
+- الإعلانات (القاعدة، send-push، اللوحة، شاشة التطبيق) كلها شغّالة. الناقص: الإشعار والتطبيق مغلق — `push_tokens = 0` وما أُرسل أي إعلان بعد.
+- `app.config.ts`: `android.googleServicesFile` يُقرأ من متغير بيئة Expo من نوع ملف `GOOGLE_SERVICES_JSON` (بيئة production)، أو من `apps/mobile/google-services.json` محليًا. بدونه البناء يمشي عادي.
+- على المستخدم: مشروع Firebase لـ `com.retaj.office`، رفع google-services.json كمتغير بيئة ملف بـ Expo، ورفع مفتاح FCM V1 (حساب خدمة) بـ Credentials ← Android ← Service credentials. بعدها بناء 1.5.1 وتجربة على جهاز.
+- بعدها: تحديث رابط التحميل بموقع retaj-web (بعده 1.4.3 بالمفتاح القديم وبدون صور الإعلانات).
+

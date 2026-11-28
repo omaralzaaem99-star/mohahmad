@@ -1,9 +1,14 @@
+import fs from 'node:fs';
 import type { ExpoConfig } from 'expo/config';
 
 // معرّفات المتجر — غيّرها قبل أول بناء إنتاجي
 const BUNDLE_ID = process.env.APP_BUNDLE_ID ?? 'com.retaj.office';
 // مشروع EAS الخاص بمكتب ريتاج (ليس سرًا؛ يمكن تغييره بمتغير البيئة)
 const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID || '5f608563-c225-4eeb-b59f-ce298738d74e';
+// ربط Firebase (FCM) لإشعارات أندرويد والتطبيق مغلق. على Expo يُرفع google-services.json كمتغير بيئة من نوع «ملف»
+// باسم GOOGLE_SERVICES_JSON (بيئة production)؛ محليًا يُقرأ من مجلد التطبيق إن وُجد. بدونه يُبنى التطبيق عادي بلا إشعارات خارجية.
+const GOOGLE_SERVICES_FILE =
+  process.env.GOOGLE_SERVICES_JSON || (fs.existsSync('./google-services.json') ? './google-services.json' : undefined);
 
 const config: ExpoConfig = {
   name: 'مكتب ريتاج',
@@ -32,6 +37,7 @@ const config: ExpoConfig = {
       foregroundImage: './assets/adaptive-icon.png',
       backgroundColor: '#0A1716', // الأيقونة مصممة على الخلفية الداكنة
     },
+    ...(GOOGLE_SERVICES_FILE ? { googleServicesFile: GOOGLE_SERVICES_FILE } : {}),
     permissions: ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION'],
     blockedPermissions: ['android.permission.RECORD_AUDIO'],
   },
