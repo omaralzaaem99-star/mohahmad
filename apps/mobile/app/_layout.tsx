@@ -122,6 +122,7 @@ function AppEffects() {
           qc.invalidateQueries({ queryKey: qk.myPro(uid) });
           qc.invalidateQueries({ queryKey: qk.proOffer });
         }
+        if (n.data?.screen === 'styli') qc.invalidateQueries({ queryKey: ['styli'] });
         presentLive(n);
       })
       .subscribe();
@@ -138,6 +139,8 @@ function AppEffects() {
       const orderId = data?.order_id;
       if (data?.screen === 'pro') {
         router.push('/pro');
+      } else if (data?.screen === 'styli') {
+        router.push('/styli'); // تنسيقة الصباح
       } else if (data?.screen === 'notifications') {
         router.push('/notifications'); // إعلان: يظهر كاملًا بصورته في مركز الإشعارات
       } else if (typeof orderId === 'string' && /^[0-9a-f-]{36}$/.test(orderId)) {

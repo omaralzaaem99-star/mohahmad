@@ -261,3 +261,13 @@ cd apps/mobile && npx eas init && npm run build:dev:android   # .env وeas.json 
 - البناء الثاني (31e31555) نجح: 1.4.4 (13)، والسجل يقول «Created keystore» — يعني **مفتاح جديد سوّاه Expo ومحفوظ بحساب المستخدم** (مو مفتاح Vercel القديم FA:C6:17:45). من ينصّب 1.4.3 لازم يحذفها قبل.
 - الرابط ينتهي 2026-12-12: https://expo.dev/artifacts/eas/2ggUdfdxwE6dDRnw74-Q1frCKMYzKGpzIovg12iyf04.apk
 - رابط الموقع (retaj-web /downloads/retaj-latest.apk) بعده 1.4.3 بالمفتاح القديم.
+
+## 2026-11-28 (3) — ستايلي منشور بالخادم واللوحة + شاشات التطبيق (1.5.0)
+- migration 21 مطبّقة بالإنتاج (6 جداول، حاوية styli خاصة، جدولة retaj-styli-daily كل 5 دقائق).
+- وظيفة styli v3 منشورة؛ ping وselftest ناجحين: تصنيف صورة + تنسيقة عربية صحيحة (~700 رمز للطلب).
+- لوحة التحكم patch17 منشورة (retaj-admin.vercel.app/styli). قاعدة الرقع: /tmp/p16 (refs.json وunpack.cjs محدّثة لـ 17).
+- التطبيق 1.5.0 (versionCode 14): `app/styli/index.tsx` (مقدمة، تقدم الخزانة، تنسيقة اليوم بصورة تجميع من صور القطع،
+  «نسّق لي هسه» حسب المناسبة، الخزانة برفع من الكاميرا أو الصور مع طابور رفع، التنسيقات الأخيرة، عجبتني/لبستها)،
+  `app/styli/profile.tsx` (ولد/بنت، حجاب/عباية للبنات، المدينة، الألوان، ملاحظة، إشعار الصباح)، `app/styli/item/[id].tsx` (تصحيح النوع/الألوان/المواسم، حذف، إعادة تصنيف)،
+  `src/lib/styli.ts`، `src/components/OutfitCollage.tsx`، بطاقة بالرئيسية لمن القسم مفتوح له، وفتح /styli من الإشعار.
+- packages/shared/src/styli.ts: المفردات (أنواع، ألوان مع درجاتها، مدن، مناسبات) والأنواع.

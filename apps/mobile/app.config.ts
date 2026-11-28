@@ -9,25 +9,25 @@ const config: ExpoConfig = {
   name: 'مكتب ريتاج',
   slug: 'retaj-office',
   scheme: 'retaj',
-  version: '1.4.4',
+  version: '1.5.0',
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'light',
   backgroundColor: '#F1F2EE',
   ios: {
     bundleIdentifier: BUNDLE_ID,
-    buildNumber: '9',
+    buildNumber: '10',
     supportsTablet: false,
     infoPlist: {
       NSPhotoLibraryUsageDescription: 'لاختيار صورة مرجعية للهدية أو صور للطباعة.',
-      NSCameraUsageDescription: 'لتصوير المستند أو الصورة التي تريد طباعتها.',
+      NSCameraUsageDescription: 'لتصوير المستند الذي تريد طباعته، أو قطع ملابسك في ستايلي.',
       NSLocationWhenInUseUsageDescription: 'لإرفاق موقعك مع عنوان التوصيل (اختياري).',
       ITSAppUsesNonExemptEncryption: false,
     },
   },
   android: {
     package: BUNDLE_ID,
-    versionCode: 13,
+    versionCode: 14,
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
       backgroundColor: '#0A1716', // الأيقونة مصممة على الخلفية الداكنة
@@ -46,7 +46,7 @@ const config: ExpoConfig = {
       'expo-notifications',
       { icon: './assets/notification-icon.png', color: '#0A6E62', defaultChannel: 'orders' },
     ],
-    ['expo-image-picker', { photosPermission: 'لاختيار صورة مرجعية للهدية أو صور للطباعة.' }],
+    ['expo-image-picker', { photosPermission: 'لاختيار صورة مرجعية للهدية أو صور للطباعة أو صور ملابسك في ستايلي.', cameraPermission: 'لتصوير قطع ملابسك في ستايلي أو المستند الذي تريد طباعته.' }],
     ['expo-location', { locationWhenInUsePermission: 'لإرفاق موقعك مع عنوان التوصيل (اختياري).' }],
     '@config-plugins/react-native-blob-util',
     '@config-plugins/react-native-pdf',

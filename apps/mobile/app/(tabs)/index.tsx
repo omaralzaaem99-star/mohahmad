@@ -15,6 +15,7 @@ import { StatusStamp } from '@/components/Ticket';
 import { ErrorState, Loading } from '@/components/States';
 import { useBanners, useCategories, useFeaturedProducts, useMyOrders, useNotifications, useProPricing, useStoreSettings, useStoryPage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { useStyliStatus } from '@/lib/styli';
 import { officeStatus } from '@/lib/hours';
 import { openBanner, openSection, showSectionClosed } from '@/lib/nav';
 import { publicImageUrl } from '@/lib/supabase';
@@ -40,6 +41,7 @@ export default function Home() {
   const notifications = useNotifications();
   const pro = useProPricing();
   const story = useStoryPage();
+  const styli = useStyliStatus();
   // حكايتي: أيقونة في «الخدمات» حين يُظهرها المكتب وفيها باكيج (باهتة إن أوقف الطلبات)،
   // والبطاقة الكبيرة تحت الطباعة فقط حين تستقبل طلبات
   const ss = story.data?.settings;
@@ -144,6 +146,33 @@ export default function Home() {
             {formatIQD(Math.min(...storyPage.packages.map((p) => p.price_iqd)))}
           </AppText>
           <Ionicons name="chevron-back" size={18} color="rgba(255,255,255,0.7)" />
+        </Pressable>
+      ) : null}
+
+      {/* ستايلي: يظهر فقط لمن القسم مفتوح له (المختبرون أو الجميع حسب لوحة التحكم) */}
+      {styli.data?.access === 'OK' ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="ستايلي"
+          onPress={() => router.push('/styli')}
+          style={({ pressed }) => [styles.order, paperShadow, { backgroundColor: pressed ? c.raised : c.sheet }]}
+        >
+          <View style={[styles.orderIcon, { backgroundColor: c.accentSoft }]}>
+            <Ionicons name="shirt-outline" size={22} color={c.inkText} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <AppText variant="bodyStrong">{styli.data.today ? 'تنسيقة اليوم جاهزة' : 'ستايلي'}</AppText>
+            <AppText variant="caption" tone="muted" numberOfLines={2}>
+              {styli.data.today
+                ? styli.data.today.title
+                : !styli.data.profile
+                  ? 'شنو ألبس اليوم؟ ستايلي ينسّق لك من ملابسك'
+                  : styli.data.ready
+                    ? 'اطلب تنسيقة لأي مناسبة'
+                    : `خزانتك ${styli.data.counts?.ready ?? 0} من ${styli.data.min_items} قطعة`}
+            </AppText>
+          </View>
+          <Ionicons name="chevron-back" size={18} color={c.muted} />
         </Pressable>
       ) : null}
 

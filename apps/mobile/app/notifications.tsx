@@ -103,5 +103,6 @@ function openNotification(n: AppNotification, categories: Parameters<typeof open
     return;
   }
   if (n.data?.screen === 'pro') return router.push('/pro');
+  if (n.data?.screen === 'styli') return router.push('/styli');
   if (n.data?.order_id) router.push({ pathname: '/order/[id]', params: { id: n.data.order_id } });
 }
