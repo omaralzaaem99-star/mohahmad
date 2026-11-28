@@ -14,21 +14,19 @@ const nextConfig: NextConfig = {
   transpilePackages: ['@retaj/shared'],
   poweredByHeader: false,
   images: supabaseHost ? { remotePatterns: [{ protocol: 'https', hostname: supabaseHost, pathname: '/storage/v1/object/public/**' }] } : undefined,
-  // إذا نُشرت اللوحة على جذر الدومين: افتح / يحوّل إلى /admin
-  async redirects() {
-    return [{ source: '/', destination: '/admin', basePath: false, permanent: false }];
-  },
+  // صفحات الموقع العامة (/، /privacy …) تُخدم من /admin/site عبر rewrites في vercel.json؛ اللوحة تبقى تحت /admin
   async headers() {
+    const security = [
+      { key: 'X-Frame-Options', value: 'DENY' },
+      { key: 'X-Content-Type-Options', value: 'nosniff' },
+      { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+    ];
+    const noindex = { key: 'X-Robots-Tag', value: 'noindex, nofollow' };
     return [
-      {
-        source: '/:path*',
-        headers: [
-          { key: 'X-Frame-Options', value: 'DENY' },
-          { key: 'X-Content-Type-Options', value: 'nosniff' },
-          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
-        ],
-      },
+      // اللوحة بلا فهرسة؛ صفحات الموقع (/site) مستثناة حتى تظهر بمحركات البحث
+      { source: '/', headers: [...security, noindex] },
+      { source: '/:path((?!site(?:/|$)).*)', headers: [...security, noindex] },
+      { source: '/site/:path*', headers: security },
     ];
   },
 };

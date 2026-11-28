@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/", "destination": "/admin/site" },
+    { "source": "/:page(privacy|terms|refund|payment-terms|contact)", "destination": "/admin/site/:page" }
+  ]
+}

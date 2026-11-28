@@ -55,10 +55,14 @@ export async function saveLegal(_: ActionState, fd: FormData): Promise<ActionSta
     await assertPerm('settings');
     const supabase = await createClient();
     const bump = bool(fd, 'bump_version');
+    const legalName = str(fd, 'legal_name');
+    if (legalName.length < 2 || legalName.length > 80) throw new ActionError('الاسم الرسمي من 2 إلى 80 حرفًا.');
     const update: Record<string, string> = {
       terms_text: str(fd, 'terms_text'),
       privacy_text: str(fd, 'privacy_text'),
       refund_text: str(fd, 'refund_text'),
+      payment_terms_text: str(fd, 'payment_terms_text'),
+      legal_name: legalName,
     };
     // رفع نسخة الشروط يطلب من كل زبون الموافقة من جديد عند فتح التطبيق
     if (bump) update.terms_version = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);

@@ -81,6 +81,10 @@ export interface StoreSettings {
   privacy_text: string;
   /** سياسة الاسترجاع (تُعرض في التطبيق والموقع) */
   refund_text: string;
+  /** شروط الدفع الإلكتروني (SwiftPay) — صفحة الموقع /payment-terms */
+  payment_terms_text?: string | null;
+  /** الاسم الرسمي في تذييل الموقع وصفحاته */
+  legal_name?: string | null;
 }
 
 export interface Category {

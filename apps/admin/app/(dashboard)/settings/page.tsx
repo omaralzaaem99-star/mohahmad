@@ -154,7 +154,11 @@ export default async function SettingsPage() {
               <Textarea label="الشروط والأحكام" name="terms_text" defaultValue={s.terms_text} rows={10} />
               <Textarea label="سياسة الخصوصية" name="privacy_text" defaultValue={s.privacy_text} rows={10} />
               <Textarea label="سياسة الاسترجاع" name="refund_text" defaultValue={s.refund_text} rows={10} />
-              <p className="text-[12px] text-muted">تظهر في «حسابي» وصفحة إتمام الطلب في التطبيق، وعلى الموقع: <bdi className="ltr">/legal/refund</bdi></p>
+              <Textarea label="شروط الدفع الإلكتروني (SwiftPay)" name="payment_terms_text" defaultValue={s.payment_terms_text ?? ''} rows={10} />
+              <Input label="الاسم الرسمي" name="legal_name" required minLength={2} maxLength={80} defaultValue={s.legal_name ?? 'منصة مكتب ريتاج'} />
+              <p className="text-[12px] text-muted">
+                تظهر في «حسابي» وصفحة إتمام الطلب في التطبيق، وفي صفحات الموقع: <bdi className="ltr">/privacy</bdi> و<bdi className="ltr">/terms</bdi> و<bdi className="ltr">/refund</bdi> و<bdi className="ltr">/payment-terms</bdi>. الاسم الرسمي يظهر في تذييل الموقع وصفحاته.
+              </p>
               <Check label="تغيير جوهري: اطلب من الزبائن الموافقة من جديد" name="bump_version" />
               <Submit variant="outline">حفظ النصوص</Submit>
             </ActionForm>
