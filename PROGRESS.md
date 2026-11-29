@@ -335,4 +335,6 @@ cd apps/mobile && npx eas init && npm run build:dev:android   # .env وeas.json 
 - Firebase: `google-services.json` الحالي بيه com.retaj.office بس. `app.config.ts` صار يتأكد إن الملف بيه نفس المعرّف، وإذا لا يتجاوزه (البناء يمشي بلا FCM) بدل ما Gradle يوقف بـ «No matching client found».
   المطلوب: إضافة تطبيق Android `com.ritaj.office` بنفس مشروع Firebase (retaj-office-12dc4) ورفع الملف الجديد.
 - `.env.example` و`README.md` و`docs/app-store.md` واختبار روابط المتجر محدّثة. placeholder رابط Google Play بإعدادات اللوحة تغيّر بالكود (ينشر مع النشر الجاي للوحة).
+- بناء `388a8d70` (production-apk، 1.5.1 (15)، commit ae94b63) نجح: المعرّف `com.ritaj.office`، السجل «Created keystore» (مفتاح جديد للمعرّف الجديد بحساب Expo)، وتنبيه `[retaj]` إن ملف Firebase ما يطابق فانبنى بلا FCM (مثل المتوقع).
+  رابط APK (ينتهي 2026-12-13): https://expo.dev/artifacts/eas/LRE6_v1utn9dBFzK2UO7N4olZejuxanh5cO5qLSyXWo.apk — بناء AAB (`production`) بعده ما انبدأ.
 
