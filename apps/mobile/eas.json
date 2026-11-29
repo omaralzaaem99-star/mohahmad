@@ -34,6 +34,10 @@
     "production": {
       "environment": "production",
       "autoIncrement": false,
+      "android": {
+        "buildType": "app-bundle",
+        "image": "latest"
+      },
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://szyykxugtlickllljwdr.supabase.co",
         "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_hpO-9_O4NZRURcH8iQA74g_zj3jelXB",

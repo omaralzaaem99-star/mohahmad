@@ -324,3 +324,7 @@ cd apps/mobile && npx eas init && npm run build:dev:android   # .env وeas.json 
 - شاشة Pro: زر التجديد واختيار الجهة وشروط التجديد ما تطلع للاشتراك الفعّال قبل الشهر الأخير؛ بدالها ملاحظة «زر التجديد يظهر هنا من …». «حسابي» يكتب «تقدر تجدّد هسه» بالشهر الأخير.
 - النسخ المنصّبة القديمة بعدها تعرض الزر، بس الخادم يرفض الطلب المبكر. اختبارات قاعدة البيانات: 408 ناجح.
 
+### بناء AAB لـ Google Play (2026-11-30)
+- eas.json: ملف `production` صار يحدد `android.buildType: app-bundle` و`android.image: latest`. البناء من GitHub (زر Build from GitHub) يشترط `image` بالملف، وبدونه بناء `production` ما يبدأ.
+- `production` ← ملف AAB لـ Google Play. `production-apk` ← APK للتجربة والموقع (نفس الإعدادات ونفس مفتاح التوقيع).
+
