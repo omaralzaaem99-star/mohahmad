@@ -1,14 +1,34 @@
 import fs from 'node:fs';
 import type { ExpoConfig } from 'expo/config';
 
-// معرّفات المتجر — غيّرها قبل أول بناء إنتاجي
-const BUNDLE_ID = process.env.APP_BUNDLE_ID ?? 'com.retaj.office';
+// معرّف التطبيق بالمتاجر (رابط Google Play: ?id=com.ritaj.office). ثابت للأبد بعد أول رفع للمتجر.
+// كان com.retaj.office لحد نسخة 1.5.1 الموزّعة كملف APK — تغييره يعني تطبيق جديد على الجهاز.
+const BUNDLE_ID = process.env.APP_BUNDLE_ID ?? 'com.ritaj.office';
 // مشروع EAS الخاص بمكتب ريتاج (ليس سرًا؛ يمكن تغييره بمتغير البيئة)
 const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID || '5f608563-c225-4eeb-b59f-ce298738d74e';
 // ربط Firebase (FCM) لإشعارات أندرويد والتطبيق مغلق. على Expo يُرفع google-services.json كمتغير بيئة من نوع «ملف»
 // باسم GOOGLE_SERVICES_JSON (بيئة production)؛ محليًا يُقرأ من مجلد التطبيق إن وُجد. بدونه يُبنى التطبيق عادي بلا إشعارات خارجية.
-const GOOGLE_SERVICES_FILE =
-  process.env.GOOGLE_SERVICES_JSON || (fs.existsSync('./google-services.json') ? './google-services.json' : undefined);
+// الملف لازم يحتوي تطبيق Android بنفس المعرّف، وإلا Gradle يوقف البناء («No matching client found»)؛
+// فإذا ما يطابق نتجاوزه بتنبيه واضح بسجل البناء، والتطبيق يُبنى بلا إشعارات خارجية لحد ما يُحدَّث الملف.
+const GOOGLE_SERVICES_FILE = (() => {
+  const file =
+    process.env.GOOGLE_SERVICES_JSON || (fs.existsSync('./google-services.json') ? './google-services.json' : undefined);
+  if (!file) return undefined;
+  try {
+    const json = JSON.parse(fs.readFileSync(file, 'utf8')) as {
+      client?: { client_info?: { android_client_info?: { package_name?: string } } }[];
+    };
+    const packages = (json.client ?? []).map((c) => c.client_info?.android_client_info?.package_name);
+    if (packages.includes(BUNDLE_ID)) return file;
+    console.warn(
+      `[retaj] google-services.json ما بيه تطبيق ${BUNDLE_ID} (الموجود: ${packages.join(', ') || 'لا شيء'}). ` +
+        'البناء يكمل بلا إشعارات FCM — أضف التطبيق بـ Firebase وحدّث الملف.',
+    );
+  } catch {
+    console.warn('[retaj] تعذّر قراءة google-services.json — البناء يكمل بلا إشعارات FCM.');
+  }
+  return undefined;
+})();
 
 const config: ExpoConfig = {
   // الاسم الظاهر تحت الأيقونة وفي إعدادات الجهاز

@@ -328,3 +328,11 @@ cd apps/mobile && npx eas init && npm run build:dev:android   # .env وeas.json 
 - eas.json: ملف `production` صار يحدد `android.buildType: app-bundle` و`android.image: latest`. البناء من GitHub (زر Build from GitHub) يشترط `image` بالملف، وبدونه بناء `production` ما يبدأ.
 - `production` ← ملف AAB لـ Google Play. `production-apk` ← APK للتجربة والموقع (نفس الإعدادات ونفس مفتاح التوقيع).
 
+### معرّف التطبيق صار com.ritaj.office (2026-11-30)
+- `app.config.ts`: `BUNDLE_ID` الافتراضي `com.ritaj.office` (أندرويد وiOS). ما موجود متغير `APP_BUNDLE_ID` ببيئة Expo (متأكد من سجل بناء 1.5.1)، فالبناء الجاي ياخذ المعرّف الجديد.
+- المعرّف الجديد = تطبيق جديد على الأجهزة: نسخ com.retaj.office المنصّبة (لحد 1.5.1 APK) ما تتحدث فوقها، تبقى جنبها لحد ما تنحذف. Google Play: أول رفع بالمعرّف الجديد (ما انرفع شي قبل).
+- Expo: البناء من GitHub يسوي مفتاح توقيع جديد لـ com.ritaj.office تلقائيًا (مثل ما صار بـ 1.4.4 «Created keystore»). مفتاح FCM V1 لازم ينربط بالمعرّف الجديد بـ Credentials ← Android ← com.ritaj.office.
+- Firebase: `google-services.json` الحالي بيه com.retaj.office بس. `app.config.ts` صار يتأكد إن الملف بيه نفس المعرّف، وإذا لا يتجاوزه (البناء يمشي بلا FCM) بدل ما Gradle يوقف بـ «No matching client found».
+  المطلوب: إضافة تطبيق Android `com.ritaj.office` بنفس مشروع Firebase (retaj-office-12dc4) ورفع الملف الجديد.
+- `.env.example` و`README.md` و`docs/app-store.md` واختبار روابط المتجر محدّثة. placeholder رابط Google Play بإعدادات اللوحة تغيّر بالكود (ينشر مع النشر الجاي للوحة).
+

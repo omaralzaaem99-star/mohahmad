@@ -156,7 +156,7 @@ export default async function SettingsPage() {
                 type="url"
                 ltr
                 maxLength={300}
-                placeholder="https://play.google.com/store/apps/details?id=com.retaj.office"
+                placeholder="https://play.google.com/store/apps/details?id=com.ritaj.office"
                 defaultValue={s.play_store_url ?? ''}
                 hint="بعد نشر التطبيق على Google Play. إذا بقي فارغًا يبقى زر تنزيل ملف APK."
               />

@@ -184,7 +184,7 @@ npm start                     # يشغل Metro لنسخة التطوير
 
 - **التطبيق مفتوح أو في الخلفية القريبة:** يستمع التطبيق لصفوف `notifications` الجديدة الخاصة بالمستخدم عبر Realtime، ويعرض إشعارًا محليًا بصوت على قناة Android `orders` (أو `orders_quiet` إذا أُطفئ الصوت). هذا لا يحتاج أي إعداد خارجي. مفتاح «التنبيه الصوتي» في: حسابي ← إعدادات الإشعارات.
 - **التطبيق مغلق تمامًا:** يحتاج Expo Push، وهو يحتاج Firebase (FCM) على Android:
-  1. أنشئ مشروعًا في Firebase Console وأضف تطبيق Android باسم الحزمة `com.retaj.office`، ثم نزّل `google-services.json` وضعه في `apps/mobile/` (ولا ترفعه للمستودع العام).
+  1. أنشئ مشروعًا في Firebase Console وأضف تطبيق Android باسم الحزمة `com.ritaj.office`، ثم نزّل `google-services.json` وضعه في `apps/mobile/` (ولا ترفعه للمستودع العام).
   2. أضف في `app.config.ts`: `android.googleServicesFile: './google-services.json'`.
   3. من Firebase ← Project settings ← Service accounts أنشئ مفتاح حساب خدمة (FCM V1)، وارفعه في لوحة Expo: Project ← Credentials ← Android ← FCM V1 service account key. لا تضعه في الكود ولا في متغيرات `EXPO_PUBLIC`.
   4. ابنِ نسخة جديدة. عندها يسجّل التطبيق رمز الجهاز وترسل `send-push` الإشعار حتى والتطبيق مغلق. يمنع التطبيق تكرار الإشعار نفسه حين يصل عبر الطريقين.

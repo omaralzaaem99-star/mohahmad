@@ -1431,7 +1431,7 @@ select tests.logout();
 
 -- روابط التطبيق في المتاجر (26)
 select tests.login(:X);
-update public.store_settings set play_store_url = 'https://play.google.com/store/apps/details?id=com.retaj.office',
+update public.store_settings set play_store_url = 'https://play.google.com/store/apps/details?id=com.ritaj.office',
   app_store_url = 'https://apps.apple.com/iq/app/retaj/id1234567890' where id;
 select tests.check((select play_store_url is not null and app_store_url is not null from public.store_settings where id), 'admin saves the store links');
 select tests.throws($$update public.store_settings set play_store_url = 'https://evil.example/app' where id$$, '%store_settings_play_store_url%', 'only Google Play links are accepted');
