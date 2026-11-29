@@ -26,7 +26,9 @@ export default function Account() {
   const proSubtitle = proPending
     ? `طلب ${proPending.ref_number} بانتظار الدفع${settings.data?.online_payment_active ? ' — ادفع من التطبيق' : ' في المحل'}`
     : proSub?.state === 'active'
-      ? `فعّال حتى ${formatDate(proSub.expires_at)}`
+      ? proSub.renewal_open
+        ? `ينتهي ${formatDate(proSub.expires_at)} — تقدر تجدّد هسه`
+        : `فعّال حتى ${formatDate(proSub.expires_at)}`
       : proSub?.state === 'expired'
         ? 'منتهٍ — جدّد لتستعيد الأسعار'
         : proSub?.state === 'cancelled'
@@ -67,7 +69,7 @@ export default function Account() {
   );
   const version = (
     <AppText variant="caption" tone="faint" align="center">
-      {`مكتب ريتاج — الإصدار ${Constants.expoConfig?.version ?? ''}`}
+      {`منصة مكتب ريتاج — الإصدار ${Constants.expoConfig?.version ?? ''}`}
     </AppText>
   );
 

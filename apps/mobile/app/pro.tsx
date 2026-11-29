@@ -126,7 +126,9 @@ export default function ProScreen() {
     );
   }
 
-  const canRequest = !!o?.accepting && !pending;
+  // اشتراك فعّال: زر التجديد يظهر بالشهر الأخير فقط (والخادم يرفض الطلب المبكر)
+  const renewLocked = sub?.state === 'active' && sub.renewal_open === false;
+  const canRequest = !!o?.accepting && !pending && !renewLocked;
   const renewal = !!sub;
 
   return (
@@ -187,7 +189,17 @@ export default function ProScreen() {
       {sub ? <SubscriptionCard sub={sub} /> : null}
 
       {/* العرض الحالي */}
-      {o?.accepting && o.terms ? (
+      {renewLocked && sub ? (
+        o?.accepting ? (
+          pending ? null : (
+            <Notice icon="calendar-outline">
+              {`اشتراكك فعّال حتى ${formatDate(sub.expires_at)}. زر التجديد يظهر هنا من ${formatDate(sub.renewal_opens_at ?? sub.expires_at)}، يعني قبل شهر من انتهاء الاشتراك.`}
+            </Notice>
+          )
+        ) : (
+          <Notice icon="information-circle-outline">استقبال طلبات Pro الجديدة والتجديد متوقف حاليًا. اشتراكك الحالي يبقى كما هو حتى نهايته.</Notice>
+        )
+      ) : o?.accepting && o.terms ? (
         <>
           <SectionTitle title={renewal ? 'شروط التجديد' : 'تفاصيل الاشتراك'} />
           <Sheet style={{ gap: space.md }}>

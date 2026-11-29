@@ -9,7 +9,7 @@ export function setupWebShell() {
   const html = document.documentElement;
   html.lang = 'ar';
   html.dir = 'rtl';
-  if (!document.title) document.title = 'مكتب ريتاج';
+  if (!document.title) document.title = 'منصة مكتب ريتاج';
   if (document.getElementById('retaj-shell')) return;
   const css = document.createElement('style');
   css.id = 'retaj-shell';

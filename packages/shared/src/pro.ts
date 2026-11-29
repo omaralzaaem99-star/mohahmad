@@ -71,6 +71,10 @@ export interface MyProSubscription {
   duration_days: number;
   terms: ProTerms;
   free_delivery_zone_names: string[];
+  /** بداية نافذة التجديد: قبل شهر من الانتهاء */
+  renewal_opens_at?: string;
+  /** هل يُقبل طلب تجديد الآن (اشتراك منتهٍ/ملغى، أو فعّال بشهره الأخير) */
+  renewal_open?: boolean;
 }
 
 export interface MyProPending {

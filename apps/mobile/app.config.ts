@@ -11,7 +11,8 @@ const GOOGLE_SERVICES_FILE =
   process.env.GOOGLE_SERVICES_JSON || (fs.existsSync('./google-services.json') ? './google-services.json' : undefined);
 
 const config: ExpoConfig = {
-  name: 'مكتب ريتاج',
+  // الاسم الظاهر تحت الأيقونة وفي إعدادات الجهاز
+  name: 'منصة مكتب ريتاج',
   slug: 'retaj-office',
   scheme: 'retaj',
   version: '1.5.1',
@@ -62,7 +63,7 @@ const config: ExpoConfig = {
     bundler: 'metro',
     output: 'single',
     favicon: './assets/favicon.png',
-    name: 'مكتب ريتاج',
+    name: 'منصة مكتب ريتاج',
     shortName: 'ريتاج',
     lang: 'ar',
     dir: 'rtl',

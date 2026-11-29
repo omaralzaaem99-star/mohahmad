@@ -55,6 +55,7 @@ const RPC_MESSAGES: Record<string, string> = {
   LOGIN_METHOD_DISABLED: 'طريقة الدخول هذه متوقفة حاليًا. استخدم الطريقة الأخرى.',
   PRO_NOT_ACCEPTING: 'استقبال اشتراكات Pro متوقف حاليًا.',
   PARTNER_UNAVAILABLE: 'الجهة المختارة غير متاحة. اختر جهة أخرى.',
+  PRO_RENEWAL_TOO_EARLY: 'اشتراكك فعّال. التجديد يتاح بالشهر الأخير قبل انتهاء الاشتراك.',
   PRO_REQUEST_PENDING: 'لديك طلب اشتراك بانتظار الدفع. ادفعه في المحل أو ألغه أولًا.',
   PRO_REQUEST_NOT_PENDING: 'هذا الطلب لم يعد بانتظار الدفع. حدّث الصفحة.',
   PRO_REQUEST_NOT_FOUND: 'طلب الاشتراك غير موجود.',

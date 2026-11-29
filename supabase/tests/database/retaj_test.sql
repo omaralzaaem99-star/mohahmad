@@ -662,6 +662,7 @@ select tests.logout();
 update public.pro_subscriptions set expires_at = now() - interval '1 minute', current_period_start = now() - interval '181 days' where user_id = :PC;
 select tests.login(:PC);
 select tests.check((public.my_pro() ->> 'state') = 'expired', 'subscription shows as expired');
+select tests.check((public.my_pro() #>> '{subscription,renewal_open}')::boolean, 'an expired subscription can be renewed any time');
 select (public.place_order(jsonb_build_object('idempotency_key', 'f1000000-0000-0000-0000-000000000008', 'fulfillment', 'pickup',
   'items', jsonb_build_array(jsonb_build_object('kind', 'service', 'service_id', :'photos_id', 'quantity', 1)))) ->> 'pro_applied')::boolean as oe \gset
 select tests.check(not :'oe'::boolean, 'expired subscription gives no discount');
@@ -681,6 +682,18 @@ select tests.login(:PC);
 select (public.place_order(jsonb_build_object('idempotency_key', 'f1000000-0000-0000-0000-000000000009', 'fulfillment', 'pickup',
   'items', jsonb_build_array(jsonb_build_object('kind', 'service', 'service_id', :'photos_id', 'quantity', 1)))) ->> 'pro_discount_iqd')::int as of \gset
 select tests.check(:of = 900, 'renewal adopts the new terms (30% of 3,000 = 900)');
+-- تجديد اشتراك فعال يُفتح بالشهر الأخير فقط
+select tests.check(not (public.my_pro() #>> '{subscription,renewal_open}')::boolean
+   and (public.my_pro() #>> '{subscription,renewal_opens_at}')::timestamptz > now() + interval '140 days',
+  'renewal of an active subscription stays closed until its last month');
+select tests.throws(format($$select public.request_pro('%s')$$, :'partner1'), 'PRO_RENEWAL_TOO_EARLY', 'early renewal of an active subscription is refused');
+select tests.logout();
+select tests.check(private.pro_renewal_opens_at('2027-11-23 10:00+03') = '2027-10-23 10:00+03'::timestamptz
+   and private.pro_renewal_opens_at('2027-03-31 12:00+03') = '2027-02-28 12:00+03'::timestamptz,
+  'renewal opens one calendar month before expiry (Baghdad time)');
+update public.pro_subscriptions set expires_at = now() + interval '20 days' where user_id = :PC;
+select tests.login(:PC);
+select tests.check((public.my_pro() #>> '{subscription,renewal_open}')::boolean, 'renewal opens in the last month');
 -- تجديد اشتراك فعال: المدة تُضاف إلى تاريخ الانتهاء
 select (public.request_pro(:'partner1') ->> 'id') as req3_id \gset
 select tests.logout();
