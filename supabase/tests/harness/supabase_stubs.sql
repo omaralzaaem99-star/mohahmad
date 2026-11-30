@@ -58,7 +58,7 @@ create function vault.update_secret(secret_id uuid, new_secret text default null
 returns void language sql as $$ update vault.decrypted_secrets set decrypted_secret = coalesce(new_secret, decrypted_secret) where id = secret_id $$;
 create schema net;
 create table net.requests (id bigserial, url text, headers jsonb, body jsonb);
-create function net.http_post(url text, headers jsonb default '{}', body jsonb default '{}') returns bigint
+create function net.http_post(url text, headers jsonb default '{}', body jsonb default '{}', params jsonb default '{}', timeout_milliseconds int default 5000) returns bigint
 language sql as $$ insert into net.requests (url, headers, body) values (url, headers, body) returning id $$;
 
 -- مثل Supabase: صلاحيات افتراضية واسعة على public (المهاجرات تسحبها وتمنح بدقة)

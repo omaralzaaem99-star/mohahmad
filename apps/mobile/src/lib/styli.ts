@@ -1,5 +1,6 @@
 // «ستايلي» في التطبيق: الحالة، الخزانة، التنسيقات، رفع الصور وطلب الذكاء الاصطناعي.
 // الصور في حاوية خاصة (styli/{uid}/...) وتُعرض بروابط موقّتة؛ المفتاح والذكاء الاصطناعي على الخادم فقط.
+import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   toArabicError,
@@ -87,6 +88,20 @@ export function useStyliUrls(paths: string[]) {
       return out;
     },
   });
+}
+
+/** ما دامت صورة تنسيقة تتجهز: نحدّث الحالة والتنسيقات كل 12 ثانية (بلا إعادة تحميل الخزانة) */
+export function useStyliLookPolling(active: boolean) {
+  const qc = useQueryClient();
+  const { user } = useAuth();
+  useEffect(() => {
+    if (!active) return;
+    const t = setInterval(() => {
+      qc.invalidateQueries({ queryKey: styliKeys.status(user?.id) });
+      qc.invalidateQueries({ queryKey: styliKeys.outfits(user?.id) });
+    }, 12_000);
+    return () => clearInterval(t);
+  }, [active, qc, user?.id]);
 }
 
 export function useStyliRefresh() {

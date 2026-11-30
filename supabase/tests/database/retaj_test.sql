@@ -1344,11 +1344,43 @@ insert into public.styli_outfits (user_id, kind, occasion, item_ids, title, expl
 select :A, 'daily', 'study', array(select id from public.styli_items where user_id = :A and status = 'ready' limit 3), 'تنسيقة اليوم', 'ألوان هادئة', 'winter';
 select tests.throws($$insert into public.styli_outfits (user_id, kind, occasion, item_ids, title, explanation, season)
   select 'aaaaaaaa-0000-0000-0000-000000000001', 'daily', 'study', array(select id from public.styli_items limit 2), 'x', 'y', 'winter'$$, '%styli_outfits_daily_once%', 'the database refuses a second morning outfit');
+-- صورة التنسيقة بشخصية مجسمة
+select tests.check((select look_status = 'pending' and look_tries = 0 and look_path is null from public.styli_outfits where user_id = :A and kind = 'daily'), 'new outfits are queued for a character image');
+insert into public.styli_outfits (user_id, kind, occasion, item_ids, title, explanation, season, look_status, look_path)
+select :A, 'manual', 'outing', array(select id from public.styli_items where user_id = :A and status = 'ready' limit 2), 'طلعة', 'مريحة', 'winter', 'ready', 'x';
+select tests.check((select look_status = 'pending' and look_path is null from public.styli_outfits where user_id = :A and occasion = 'outing'), 'a new outfit cannot skip the image queue or set its own image path');
+insert into public.styli_outfits (user_id, kind, occasion, item_ids, title, explanation, season)
+select :A, 'manual', 'occasion', array(select id from public.styli_items where user_id = :A and status = 'ready' limit 2), 'مناسبة', 'أنيقة', 'winter';
+select tests.check((select look_status = 'none' from public.styli_outfits where user_id = :A and occasion = 'occasion'), 'each student gets at most the daily number of character images');
+select tests.throws($$update public.styli_outfits set look_status = 'ready' where occasion = 'outing'$$, '%styli_outfits_look_ready%', 'a ready image needs its file');
+select tests.throws($$update public.styli_outfits set look_path = 'bbbbbbbb-0000-0000-0000-000000000002/look-1.jpg' where occasion = 'outing'$$, '%styli_outfits_look_path%', 'the image file must sit in the student''s own folder under the outfit id');
+insert into vault.decrypted_secrets select 'cron_secret', 'c' where not exists (select 1 from vault.decrypted_secrets where name = 'cron_secret');
+delete from net.requests;
+select private.styli_look_tick() as looks_sent \gset
+select tests.check(:looks_sent = 2 and (select count(*) from net.requests where body ->> 'action' = 'look' and headers ->> 'x-cron-secret' = 'c') = 2, 'the image queue sends each pending outfit to the styli function');
+select tests.check(private.styli_look_tick() = 0, 'an outfit being drawn is not sent twice within five minutes');
+update public.styli_outfits set look_at = now() - interval '6 minutes', look_tries = 3 where user_id = :A and kind = 'daily';
+select private.styli_look_tick();
+select tests.check((select look_status = 'failed' from public.styli_outfits where user_id = :A and kind = 'daily'), 'after three tries the outfit falls back to its item photos');
+update public.styli_outfits set look_status = 'ready', look_path = user_id::text || '/look-' || id::text || '.jpg' where occasion = 'outing';
+select tests.check((select look_status = 'ready' from public.styli_outfits where occasion = 'outing'), 'the styli function can store a finished image in the student''s folder');
 select tests.login(:B);
 select tests.check((select count(*) from public.styli_items) = 0 and (select count(*) from public.styli_outfits) = 0, 'students cannot see another student''s wardrobe or outfits');
 select tests.logout();
 select tests.login(:X);
 select tests.check((select (public.admin_styli_overview() ->> 'ready_users')::int = 1 and jsonb_array_length(public.admin_styli_overview() -> 'testers') = 1), 'admin overview counts ready students and testers');
+select tests.check((public.admin_styli_overview() ->> 'looks_today')::int = 1 and (public.admin_styli_overview() ->> 'looks_failed_today')::int = 1, 'admin overview counts today''s character images');
+select tests.throws($$select public.admin_save_styli_settings('{"look_quality":"ultra"}')$$, '%styli_settings_look_quality_check%', 'image quality is low, medium or high');
+select tests.throws($$select public.admin_save_styli_settings('{"look_model":"gpt image"}')$$, '%styli_settings_look_model_check%', 'image model names are checked');
+select public.admin_save_styli_settings('{"look_enabled":false,"look_model":"gpt-image-1.5","look_quality":"high","look_per_user":3,"look_daily_cap":50,"look_price":"0.05"}');
+select tests.check((select not look_enabled and look_model = 'gpt-image-1.5' and look_quality = 'high' and look_per_user = 3 and look_daily_cap = 50 and look_price = 0.05 from public.styli_settings where id), 'admin changes the character image settings');
+select tests.logout();
+insert into public.styli_outfits (user_id, kind, occasion, item_ids, title, explanation, season)
+select :A, 'manual', 'sport', array(select id from public.styli_items where user_id = :A and status = 'ready' limit 2), 'رياضة', 'خفيفة', 'winter';
+select tests.check((select look_status = 'none' from public.styli_outfits where user_id = :A and occasion = 'sport'), 'no images are queued while the feature is off');
+select tests.login(:X);
+select public.admin_save_styli_settings('{"look_enabled":true,"look_model":"gpt-image-1-mini","look_quality":"medium","look_per_user":2,"look_daily_cap":300,"look_price":""}');
+select tests.check((select look_enabled and look_price is null from public.styli_settings where id), 'admin turns character images back on and clears the price');
 select public.admin_styli_remove_tester(:A);
 select tests.logout();
 select tests.login(:A);

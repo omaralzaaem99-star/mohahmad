@@ -22,6 +22,12 @@ type Settings = {
   active_days: number;
   price_in_per_m: number | null;
   price_out_per_m: number | null;
+  look_enabled: boolean;
+  look_model: string;
+  look_quality: 'low' | 'medium' | 'high';
+  look_per_user: number;
+  look_daily_cap: number;
+  look_price: number | null;
   updated_at: string;
 };
 type Usage = { kind: string; calls: number; failed: number; input_tokens: number; output_tokens: number };
@@ -35,6 +41,9 @@ type Overview = {
   outfits_today: number;
   calls_today: number;
   pro_active?: number;
+  looks_today?: number;
+  looks_failed_today?: number;
+  looks_pending?: number;
   usage: Usage[];
   testers: Tester[];
 };
@@ -50,8 +59,14 @@ const KIND_LABEL: Record<string, string> = {
   tag: 'تصنيف صور القطع',
   outfit: 'تنسيقات يطلبها الطالب',
   daily: 'تنسيقة الصباح',
+  look: 'صور التنسيقات (شخصية مجسمة)',
   ping: 'اختبار الاتصال',
 };
+const LOOK_QUALITY = [
+  { value: 'low', label: 'منخفضة — الأرخص' },
+  { value: 'medium', label: 'متوسطة — موازنة' },
+  { value: 'high', label: 'عالية — الأغلى' },
+];
 const n = (v: number) => v.toLocaleString('ar-IQ');
 
 export default async function StyliPage() {
@@ -68,8 +83,12 @@ export default async function StyliPage() {
   }
   const o = data as Overview;
   const s = o.settings;
-  const priced = s.price_in_per_m != null && s.price_out_per_m != null;
-  const cost = (u: Usage) => (u.input_tokens / 1e6) * Number(s.price_in_per_m ?? 0) + (u.output_tokens / 1e6) * Number(s.price_out_per_m ?? 0);
+  const priced = (s.price_in_per_m != null && s.price_out_per_m != null) || s.look_price != null;
+  // الصور تنحسب بسعر الصورة الواحدة (الناجحة)، والباقي بسعر الرموز
+  const cost = (u: Usage) =>
+    u.kind === 'look'
+      ? (u.calls - u.failed) * Number(s.look_price ?? 0)
+      : (u.input_tokens / 1e6) * Number(s.price_in_per_m ?? 0) + (u.output_tokens / 1e6) * Number(s.price_out_per_m ?? 0);
   const totalCost = o.usage.reduce((a, u) => a + cost(u), 0);
 
   const stats = [
@@ -79,6 +98,13 @@ export default async function StyliPage() {
     { label: 'تنسيقات اليوم', value: o.outfits_today },
     { label: 'طلبات الذكاء الاصطناعي اليوم', value: o.calls_today, hint: `من سقف ${n(s.daily_budget)}` },
     { label: 'صور مرفوضة', value: o.rejected, hint: 'فيها شخص أو ليست ملابس، وتُحذف فورًا' },
+    {
+      label: 'صور التنسيقات اليوم',
+      value: o.looks_today ?? 0,
+      hint: s.look_enabled
+        ? `من سقف ${n(s.look_daily_cap)}${o.looks_pending ? ` · ${n(o.looks_pending)} تتجهز` : ''}${o.looks_failed_today ? ` · ${n(o.looks_failed_today)} ما انرسمت` : ''}`
+        : 'متوقفة',
+    },
   ];
 
   return (
@@ -157,6 +183,21 @@ export default async function StyliPage() {
             </fieldset>
 
             <fieldset className="space-y-3">
+              <legend className="mb-2 font-semibold">صورة التنسيقة</legend>
+              <Check label="أرسم كل تنسيقة على شخصية مجسمة لابسة قطع الطالب" name="look_enabled" defaultChecked={s.look_enabled} />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Input label="نموذج الصور" name="look_model" ltr required defaultValue={s.look_model} hint="gpt-image-1-mini الأرخص. gpt-image-1.5 أدق بالتفاصيل وأغلى." />
+                <Select label="جودة الصورة" name="look_quality" defaultValue={s.look_quality} options={LOOK_QUALITY} />
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <Input label="صور لكل طالب باليوم" name="look_per_user" type="number" min={0} max={20} required defaultValue={s.look_per_user} hint="تنسيقة الصباح وأول التنسيقات الإضافية" />
+                <Input label="سقف الصور باليوم" name="look_daily_cap" type="number" min={0} max={100000} required defaultValue={s.look_daily_cap} hint="لكل الحسابات معًا" />
+                <Input label="سعر الصورة ($)" name="look_price" type="number" step="0.001" min={0} max={10} ltr defaultValue={s.look_price ?? ''} hint="اختياري، لتقدير التكلفة" />
+              </div>
+              <p className="text-[12px] text-muted">الصورة تتولد من صور قطع الطالب نفسه على شخصية خيالية (مو صورته)، وتوصل خلال دقيقة أو دقيقتين بعد التنسيقة. إذا ما انرسمت يشوف صور القطع مثل قبل.</p>
+            </fieldset>
+
+            <fieldset className="space-y-3">
               <legend className="mb-2 font-semibold">التكلفة</legend>
               <Input label="سقف طلبات الذكاء الاصطناعي باليوم" name="daily_budget" type="number" min={10} max={200000} required defaultValue={s.daily_budget} hint="لكل الحسابات معًا. عند الوصول له يتوقف القسم مؤقتًا لحد اليوم التالي." />
               <div className="grid gap-3 sm:grid-cols-2">
@@ -176,7 +217,7 @@ export default async function StyliPage() {
         <div className="space-y-6">
           <Section title="الاتصال بـ OpenAI">
             <p className="mb-3 text-[13px] leading-6 text-muted">
-              المفتاح محفوظ في أسرار وظائف Supabase ولا يظهر هنا. الاختبار يتأكد أن المفتاح سليم وأن النموذج متاح، بدون أي تكلفة.
+              المفتاح محفوظ في أسرار وظائف Supabase ولا يظهر هنا. الاختبار يتأكد أن المفتاح سليم وأن نموذج التنسيقات ونموذج الصور متاحين، بدون أي تكلفة.
             </p>
             <ActionForm action={testStyli}>
               <Submit variant="outline">اختبار الاتصال</Submit>

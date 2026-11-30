@@ -11,6 +11,7 @@ import { Button, IconButton } from '@/components/Button';
 import { Chip, ChipRow } from '@/components/Chip';
 import { Notice } from '@/components/Misc';
 import { OutfitCollage } from '@/components/OutfitCollage';
+import { OutfitLook, OutfitLookPending } from '@/components/OutfitLook';
 import { Sheet, SectionTitle } from '@/components/Sheet';
 import { EmptyState, ErrorState, Loading } from '@/components/States';
 import {
@@ -20,6 +21,7 @@ import {
   sortOutfitItems,
   touchStyli,
   useStyliItems,
+  useStyliLookPolling,
   useStyliOutfits,
   useStyliRefresh,
   useStyliStatus,
@@ -53,7 +55,16 @@ export default function StyliHome() {
     }, [ok]),
   );
 
-  const paths = useMemo(() => (items.data ?? []).filter((i) => i.status !== 'rejected').map((i) => i.image_path), [items.data]);
+  // صور القطع + صور التنسيقات الجاهزة (كلها بمجلد الطالب الخاص)
+  const shown = useMemo(() => [status.data?.today, ...(outfits.data ?? [])].filter((o): o is StyliOutfit => !!o), [status.data?.today, outfits.data]);
+  const paths = useMemo(
+    () => [
+      ...(items.data ?? []).filter((i) => i.status !== 'rejected').map((i) => i.image_path),
+      ...shown.filter((o) => o.look_status === 'ready' && o.look_path).map((o) => o.look_path!),
+    ],
+    [items.data, shown],
+  );
+  useStyliLookPolling(ok && shown.some((o) => o.look_status === 'pending'));
   const urls = useStyliUrls(paths);
   const byId = useMemo(() => new Map((items.data ?? []).map((i) => [i.id, i])), [items.data]);
 
@@ -296,6 +307,11 @@ function Progress({ status }: { status: StyliStatus }) {
     { label: 'أحذية', have: k.shoes, need: status.min_shoes ?? 0 },
   ];
   const ratio = Math.min(1, k.ready / Math.max(1, status.min_items));
+  // شنو الناقص بالضبط (حتى لو العدد الكلي مكتمل)
+  const missing = [
+    ...rows.filter((r) => r.have < r.need).map((r) => `${r.need - r.have} ${r.label}`),
+    ...(k.ready < status.min_items ? [`${status.min_items - k.ready} قطعة`] : []),
+  ];
   return (
     <Sheet style={{ gap: space.md }}>
       <AppText variant="heading">كمّل خزانتك حتى نبدأ</AppText>
@@ -316,6 +332,12 @@ function Progress({ status }: { status: StyliStatus }) {
           </View>
         ))}
       </View>
+      {missing.length ? (
+        <View style={[styles.tip, { backgroundColor: c.accentSoft }]}>
+          <Ionicons name="alert-circle-outline" size={18} color={c.inkText} />
+          <AppText variant="caption" style={{ flex: 1 }}>{`باقي ${missing.join(' و')} حتى تبدي التنسيقات وصورها.`}</AppText>
+        </View>
+      ) : null}
       {k.pending ? <AppText variant="caption" tone="muted">{`${k.pending} قطعة بعدها تتصنّف…`}</AppText> : null}
       <AppText variant="caption" tone="faint">الفستان والعباية والدشداشة تنحسب تيشرت وبنطلون.</AppText>
     </Sheet>
@@ -376,6 +398,7 @@ function OutfitCard({
   };
   const missing = outfit.item_ids.length - items.length;
   const collage = compact ? Math.round(size * 0.42) : size;
+  const look = outfit.look_status === 'ready' && outfit.look_path ? outfit.look_path : null;
   return (
     <Sheet style={compact ? { gap: space.md } : { gap: space.md, ...paperShadow }}>
       {headline ? (
@@ -385,7 +408,19 @@ function OutfitCard({
         </View>
       ) : null}
       <View style={compact ? { flexDirection: 'row', gap: space.md } : { gap: space.md, alignItems: 'center' }}>
-        <OutfitCollage items={items} urls={urls} size={collage} />
+        {look ? (
+          <View style={{ gap: space.sm, alignItems: 'center' }}>
+            <OutfitLook uri={urls?.[look]} path={look} width={compact ? collage : Math.round(size * 0.86)} />
+            {compact ? null : (
+              <>
+                <AppText variant="caption" tone="muted">القطع من خزانتك</AppText>
+                <OutfitCollage items={items} urls={urls} size={Math.round(size * 0.5)} />
+              </>
+            )}
+          </View>
+        ) : (
+          <OutfitCollage items={items} urls={urls} size={collage} />
+        )}
         <View style={{ flex: compact ? 1 : undefined, gap: 4, alignSelf: 'stretch' }}>
           <AppText variant={compact ? 'bodyStrong' : 'title'}>{outfit.title}</AppText>
           {compact ? (
@@ -402,8 +437,10 @@ function OutfitCard({
             </>
           )}
           {missing > 0 ? <AppText variant="caption" tone="faint">{`${missing} من قطعها انحذفت من خزانتك`}</AppText> : null}
+          {compact && outfit.look_status === 'pending' ? <OutfitLookPending compact /> : null}
         </View>
       </View>
+      {!compact && outfit.look_status === 'pending' ? <OutfitLookPending /> : null}
       <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' }}>
         <Chip label="عجبتني" selected={liked === true} onPress={() => mark({ liked: liked === true ? false : true })} />
         <Chip label="ما عجبتني" selected={liked === false} onPress={() => mark({ liked: false })} />

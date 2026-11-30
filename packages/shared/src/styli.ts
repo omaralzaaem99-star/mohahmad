@@ -132,6 +132,9 @@ export interface StyliOutfit {
   liked: boolean | null;
   worn: boolean;
   created_at: string;
+  /** صورة التنسيقة على شخصية مجسمة: none (بلا صورة) / pending (تتجهز) / ready / failed (تُعرض صور القطع) */
+  look_status?: 'none' | 'pending' | 'ready' | 'failed';
+  look_path?: string | null;
 }
 
 export interface StyliStatus {

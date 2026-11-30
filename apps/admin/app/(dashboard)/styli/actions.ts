@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 
 const ACCESS = ['off', 'testers', 'pro', 'all'];
 const ACCESS_IOS = ['off', 'testers', 'all'];
+const LOOK_QUALITY = ['low', 'medium', 'high'];
 
 function int(fd: FormData, k: string, label: string, min: number, max: number): number {
   const v = num(fd, k);
@@ -29,6 +30,12 @@ export async function saveStyliSettings(_: ActionState, fd: FormData): Promise<A
     if (!ACCESS_IOS.includes(accessIos)) throw new ActionError('اختر من يستخدم ستايلي على آيفون.');
     const model = str(fd, 'ai_model');
     if (!/^[A-Za-z0-9._:-]{2,60}$/.test(model)) throw new ActionError('اسم النموذج بالإنجليزي كما يظهر في OpenAI، مثل gpt-5.4-mini.');
+    const lookModel = str(fd, 'look_model');
+    if (!/^[A-Za-z0-9._:-]{2,60}$/.test(lookModel)) throw new ActionError('اسم نموذج الصور بالإنجليزي كما يظهر في OpenAI، مثل gpt-image-1-mini.');
+    const lookQuality = str(fd, 'look_quality');
+    if (!LOOK_QUALITY.includes(lookQuality)) throw new ActionError('اختر جودة الصورة.');
+    const lookPriceRaw = num(fd, 'look_price');
+    if (lookPriceRaw != null && (!Number.isFinite(lookPriceRaw) || lookPriceRaw < 0 || lookPriceRaw > 10)) throw new ActionError('سعر الصورة بالدولار من 0 إلى 10.');
     const time = str(fd, 'notify_time');
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time) || time < '05:00' || time > '20:00') throw new ActionError('وقت الإشعار بين 5:00 الصبح و8:00 المساء.');
 
@@ -49,6 +56,12 @@ export async function saveStyliSettings(_: ActionState, fd: FormData): Promise<A
       active_days: int(fd, 'active_days', 'أيام النشاط', 1, 60),
       price_in_per_m: price(fd, 'price_in_per_m'),
       price_out_per_m: price(fd, 'price_out_per_m'),
+      look_enabled: bool(fd, 'look_enabled'),
+      look_model: lookModel,
+      look_quality: lookQuality,
+      look_per_user: int(fd, 'look_per_user', 'صور لكل طالب باليوم', 0, 20),
+      look_daily_cap: int(fd, 'look_daily_cap', 'سقف الصور باليوم', 0, 100000),
+      look_price: lookPriceRaw ?? '',
     };
     if (p.min_tops + p.min_bottoms + p.min_shoes > p.min_items) {
       throw new ActionError('مجموع أقل تيشرتات وبنطلونات وأحذية لازم يكون أصغر من أو يساوي أقل عدد قطع.');
@@ -93,12 +106,16 @@ export async function testStyli(_: ActionState, __: FormData): Promise<ActionSta
     const supabase = await createClient();
     const { data, error } = await supabase.functions.invoke<{
       ok: boolean; key_found?: boolean; key_valid?: boolean; model?: string; model_available?: boolean; status?: number;
+      look_model?: string; look_model_available?: boolean;
     }>('styli', { body: { action: 'ping' } });
     if (error && !data) throw new ActionError('تعذر تشغيل الاختبار. تأكد من نشر وظيفة styli.');
     if (!data?.ok) throw new ActionError('ليس لديك صلاحية الاختبار.');
     if (!data.key_found) throw new ActionError('لم أجد مفتاح OpenAI. ضعه في Supabase ← Edge Functions ← Secrets باسم OPENAI_API_KEY.');
     if (!data.key_valid) throw new ActionError('المفتاح موجود لكن OpenAI رفضه. أنشئ مفتاحًا جديدًا وضعه مكان القديم.');
     if (!data.model_available) throw new ActionError(`المفتاح يعمل، لكن النموذج ${data.model} غير متاح له. جرّب gpt-5.4-mini.`);
-    return `الاتصال يعمل: المفتاح سليم والنموذج ${data.model} متاح.`;
+    if (data.look_model && data.look_model_available === false) {
+      throw new ActionError(`نموذج التنسيقات ${data.model} متاح، لكن نموذج الصور ${data.look_model} غير متاح لهذا المفتاح. جرّب gpt-image-1-mini، أو فعّل التحقق من المؤسسة بـ OpenAI إذا طلبه.`);
+    }
+    return `الاتصال يعمل: المفتاح سليم، والنموذج ${data.model} متاح${data.look_model ? `، ونموذج الصور ${data.look_model} متاح` : ''}.`;
   });
 }

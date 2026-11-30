@@ -2,7 +2,8 @@
 //   tag     (الطالب)   : يصنّف صورة قطعة واحدة؛ صورة فيها شخص أو ليست ملابس تُحذف فورًا وتُرفض.
 //   outfit  (الطالب)   : تنسيقة حسب المناسبة من قطعه هو فقط، بحد يومي من لوحة التحكم.
 //   daily   (الجدولة)  : تنسيقة الصباح لكل من يستحقها + إشعار.
-//   ping    (الجدولة أو موظف بصلاحية الإعدادات): يتأكد من المفتاح والنموذج بدون تكلفة.
+//   look    (طابور قاعدة البيانات): صورة التنسيقة على شخصية مجسمة من صور القطع نفسها (OpenAI Images).
+//   ping    (الجدولة أو موظف بصلاحية الإعدادات): يتأكد من المفتاح والنموذجين بدون تكلفة.
 // المفتاح في أسرار الوظائف فقط ولا يرجع في أي رد ولا يُسجّل. الطلبات تُرسل بـ store:false.
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { adminClient, corsHeaders, json, requireUser, verifyInternalSecret } from '../_shared/supabase.ts';
@@ -27,6 +28,9 @@ type Settings = {
   daily_outfits: number;
   daily_budget: number;
   notify_enabled: boolean;
+  look_enabled: boolean;
+  look_model: string;
+  look_quality: 'low' | 'medium' | 'high';
 };
 type Item = {
   id: string;
@@ -453,6 +457,134 @@ async function runDaily(admin: SupabaseClient, s: Settings): Promise<Response> {
 }
 
 // ---------------------------------------------------------------------
+// صورة التنسيقة: شخصية مجسمة لابسة القطع نفسها (مو صورة الطالب)
+// ---------------------------------------------------------------------
+type LookItem = { id: string; category: string | null; label: string | null; colors: string[] | null; image_path: string };
+
+const LOOK_ORDER = ['headwear', 'outerwear', 'top', 'dress', 'abaya', 'bottom', 'shoes', 'accessory', 'other'];
+const LOOK_CAT: Record<string, string> = {
+  top: 'top', bottom: 'bottom (trousers, jeans or skirt)', dress: 'dress', outerwear: 'outer layer (jacket, coat or cardigan)',
+  shoes: 'shoes', accessory: 'accessory', headwear: 'headwear', abaya: 'long one-piece garment (abaya or dishdasha)', other: 'clothing item',
+};
+
+function lookPrompt(items: LookItem[], p: Pick<Profile, 'gender' | 'modesty'> | null): string {
+  const who = p?.gender === 'female' ? 'a young woman' : p?.gender === 'male' ? 'a young man' : 'a young person';
+  const covered = p?.gender === 'female' && (p.modesty === 'hijab' || p.modesty === 'abaya');
+  const hasHead = items.some((i) => i.category === 'headwear');
+  const hasBottom = items.some((i) => ['bottom', 'dress', 'abaya'].includes(i.category ?? ''));
+  const hasShoes = items.some((i) => i.category === 'shoes');
+  const list = items.map((it, i) => {
+    const colors = (it.colors ?? []).join(' and ').replace(/_/g, ' ');
+    return `${i + 1}. ${LOOK_CAT[it.category ?? 'other'] ?? 'clothing item'}${colors ? `, ${colors}` : ''}`;
+  });
+  const fill = [
+    !hasBottom ? 'plain neutral trousers' : '',
+    !hasShoes ? 'plain neutral shoes' : '',
+    covered && !hasHead ? 'a plain hijab in a matching neutral color' : '',
+  ].filter(Boolean);
+  return `Create a full-body fashion image of a stylized 3D character: ${who}, rendered like a high-quality 3D animated film character with smooth stylized features and a friendly expression. It must clearly be a fictional character, not a real person.
+${covered ? 'The character wears a hijab that fully covers the hair, ears and neck.\n' : ''}The character wears EXACTLY the clothing items shown in the ${items.length} reference photos (one photo per item, in this order):
+${list.join('\n')}
+Reproduce every item faithfully: same type, colors, pattern, fit and material. Leave out brand logos and printed text. Do not add any other clothing items${fill.length ? `, except ${fill.join(' and ')} because none was given` : ''}. Keep the look modest, nothing revealing.
+Pose: standing relaxed, facing the viewer at a slight three-quarter angle, the whole body visible from head to shoes, centered with some margin around it.
+Background: a plain soft studio backdrop in light warm gray with a gentle floor shadow. No text, no watermark, no logos, no other people.`;
+}
+
+type LookResult = { ok: true; bytes: Uint8Array; usage: Usage } | { ok: false; error: string; final: boolean; usage: Usage };
+
+async function drawLook(s: Settings, items: LookItem[], blobs: Blob[], profile: Pick<Profile, 'gender' | 'modesty'> | null): Promise<LookResult> {
+  const usage: Usage = { in: 0, out: 0 };
+  const key = openaiKey();
+  if (!key) return { ok: false, error: 'NO_KEY', final: true, usage };
+  const form = new FormData();
+  form.append('model', s.look_model);
+  form.append('prompt', lookPrompt(items, profile));
+  form.append('size', '1024x1536');
+  form.append('quality', s.look_quality);
+  form.append('n', '1');
+  form.append('output_format', 'jpeg');
+  form.append('output_compression', '82');
+  blobs.forEach((b, i) => {
+    const path = items[i].image_path;
+    const type = path.endsWith('.png') ? 'image/png' : path.endsWith('.webp') ? 'image/webp' : 'image/jpeg';
+    form.append('image[]', new File([b], `item-${i + 1}.${type.split('/')[1]}`, { type }));
+  });
+  let res: Response;
+  try {
+    res = await fetch('https://api.openai.com/v1/images/edits', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}` },
+      body: form,
+      signal: AbortSignal.timeout(140_000),
+    });
+  } catch {
+    return { ok: false, error: 'NETWORK', final: false, usage };
+  }
+  // deno-lint-ignore no-explicit-any
+  const j: any = await res.json().catch(() => null);
+  usage.in = Number(j?.usage?.input_tokens ?? 0) || 0;
+  usage.out = Number(j?.usage?.output_tokens ?? 0) || 0;
+  if (!res.ok) {
+    const code = clean(j?.error?.code ?? j?.error?.type, 60);
+    // رفض المحتوى أو نموذج/طلب غير صالح ما يفيد معه التكرار؛ الضغط والأعطال تنعاد
+    const final = res.status === 400 || res.status === 401 || res.status === 403 || res.status === 404;
+    return { ok: false, error: `HTTP_${res.status}:${code}`, final, usage };
+  }
+  const b64 = j?.data?.[0]?.b64_json;
+  if (typeof b64 !== 'string' || !b64) return { ok: false, error: 'NO_IMAGE', final: false, usage };
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return { ok: true, bytes, usage };
+}
+
+async function loadLookInputs(admin: SupabaseClient, uid: string, ids: string[]) {
+  const [{ data: profile }, { data: rows }] = await Promise.all([
+    admin.from('styli_profiles').select('gender, modesty').eq('user_id', uid).maybeSingle(),
+    admin.from('styli_items').select('id, category, label, colors, image_path').eq('user_id', uid).eq('status', 'ready').in('id', ids),
+  ]);
+  const items = ((rows ?? []) as LookItem[])
+    .sort((a, b) => LOOK_ORDER.indexOf(a.category ?? 'other') - LOOK_ORDER.indexOf(b.category ?? 'other'));
+  const blobs: Blob[] = [];
+  const kept: LookItem[] = [];
+  for (const it of items) {
+    const { data } = await admin.storage.from('styli').download(it.image_path);
+    if (data) {
+      blobs.push(data);
+      kept.push(it);
+    }
+  }
+  return { profile: profile as Pick<Profile, 'gender' | 'modesty'> | null, items: kept, blobs };
+}
+
+async function makeLook(admin: SupabaseClient, s: Settings, outfitId: string): Promise<Response> {
+  const { data: o } = await admin.from('styli_outfits').select('id, user_id, item_ids, look_status, look_tries').eq('id', outfitId).maybeSingle();
+  if (!o) return json({ ok: false, code: 'NOT_FOUND' }, 404);
+  if (o.look_status !== 'pending') return json({ ok: true, skipped: o.look_status });
+  const stop = async (code: string, final: boolean) => {
+    // المحاولة الأخيرة أو خطأ ما يفيد معه التكرار ← صور القطع بدال الصورة
+    const done = final || Number(o.look_tries) >= 3;
+    await admin.from('styli_outfits').update(done ? { look_status: 'failed' } : { look_at: new Date().toISOString() })
+      .eq('id', o.id).eq('look_status', 'pending');
+    return json({ ok: false, code, final: done });
+  };
+  if (!s.look_enabled) return await stop('DISABLED', true);
+  if (!(await budgetLeft(admin, s))) return await stop('STYLI_BUSY', false);
+  const uid = o.user_id as string;
+  const { profile, items, blobs } = await loadLookInputs(admin, uid, o.item_ids as string[]);
+  if (items.length < 2) return await stop('ITEMS_GONE', true);
+  const r = await drawLook(s, items, blobs, profile);
+  await log(admin, uid, 'look', s.look_model, r.ok ? { ok: true, data: null, usage: r.usage } : { ok: false, error: r.error, usage: r.usage });
+  if (!r.ok) return await stop(r.error, r.final);
+  const path = `${uid}/look-${o.id}.jpg`;
+  const { error: upErr } = await admin.storage.from('styli').upload(path, r.bytes, { contentType: 'image/jpeg', upsert: true });
+  if (upErr) return await stop('UPLOAD_FAILED', false);
+  await admin.from('styli_outfits').update({ look_status: 'ready', look_path: path, look_at: new Date().toISOString() })
+    .eq('id', o.id).eq('look_status', 'pending');
+  return json({ ok: true, path });
+}
+
+// ---------------------------------------------------------------------
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ ok: false, code: 'METHOD_NOT_ALLOWED' }, 405);
@@ -469,6 +601,34 @@ Deno.serve(async (req) => {
       return await runDaily(admin, s);
     }
 
+    if (action === 'look') {
+      if (!(await verifyInternalSecret(req, 'x-cron-secret', 'CRON_SECRET', 'cron_secret'))) return json({ ok: false, code: 'UNAUTHORIZED' }, 401);
+      const id = String(body?.outfit_id ?? '');
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ ok: false, code: 'INVALID_PAYLOAD' }, 400);
+      return await makeLook(admin, s, id);
+    }
+
+    // تجربة توليد صورة بقطع حساب معيّن (للصيانة فقط): الصورة بمجلد _tests ويرجع رابط موقّت 15 دقيقة، وما تنكتب أي تنسيقة
+    if (action === 'looktest') {
+      if (!(await verifyInternalSecret(req, 'x-cron-secret', 'CRON_SECRET', 'cron_secret'))) return json({ ok: false, code: 'UNAUTHORIZED' }, 401);
+      const uid = String(body?.user_id ?? '');
+      const ids = Array.isArray(body?.item_ids) ? body.item_ids.map(String).filter((x: string) => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 6) : [];
+      if (!/^[0-9a-f-]{36}$/i.test(uid) || ids.length < 2) return json({ ok: false, code: 'INVALID_PAYLOAD' }, 400);
+      const { profile, items, blobs } = await loadLookInputs(admin, uid, ids);
+      if (items.length < 2) return json({ ok: false, code: 'ITEMS_GONE' }, 400);
+      const t0 = Date.now();
+      const r = await drawLook(s, items, blobs, profile);
+      await log(admin, null, 'ping', s.look_model, r.ok ? { ok: true, data: null, usage: r.usage } : { ok: false, error: r.error, usage: r.usage });
+      if (!r.ok) return json({ ok: false, code: r.error, usage: r.usage, ms: Date.now() - t0 });
+      const old = await admin.storage.from('styli').list('_tests', { limit: 100 });
+      if (old.data?.length) await admin.storage.from('styli').remove(old.data.map((f) => `_tests/${f.name}`));
+      const path = `_tests/look-${Date.now()}.jpg`;
+      const { error: upErr } = await admin.storage.from('styli').upload(path, r.bytes, { contentType: 'image/jpeg', upsert: true });
+      if (upErr) return json({ ok: false, code: 'UPLOAD_FAILED' }, 500);
+      const { data: signed } = await admin.storage.from('styli').createSignedUrl(path, 900);
+      return json({ ok: true, model: s.look_model, quality: s.look_quality, bytes: r.bytes.length, usage: r.usage, ms: Date.now() - t0, url: signed?.signedUrl, items: items.map((i) => i.category) });
+    }
+
     if (action === 'ping') {
       let allowed = await verifyInternalSecret(req, 'x-cron-secret', 'CRON_SECRET', 'cron_secret');
       if (!allowed) {
@@ -477,18 +637,24 @@ Deno.serve(async (req) => {
       }
       if (!allowed) return json({ ok: false, code: 'FORBIDDEN' }, 403);
       const key = openaiKey();
-      if (!key) return json({ ok: true, key_found: false, model: s.ai_model, model_available: false });
-      // التحقق من النموذج بطلب مجاني (لا يستهلك رصيدًا)
-      const res = await fetch(`https://api.openai.com/v1/models/${encodeURIComponent(s.ai_model)}`, {
-        headers: { Authorization: `Bearer ${key}` },
-        signal: AbortSignal.timeout(15_000),
-      }).catch(() => null);
-      await res?.body?.cancel().catch(() => {});
+      if (!key) return json({ ok: true, key_found: false, model: s.ai_model, model_available: false, look_model: s.look_model, look_model_available: false });
+      // التحقق من النموذجين بطلب مجاني (لا يستهلك رصيدًا)
+      const check = async (model: string) => {
+        const res = await fetch(`https://api.openai.com/v1/models/${encodeURIComponent(model)}`, {
+          headers: { Authorization: `Bearer ${key}` },
+          signal: AbortSignal.timeout(15_000),
+        }).catch(() => null);
+        await res?.body?.cancel().catch(() => {});
+        return res?.status ?? 0;
+      };
+      const [status, lookStatus] = await Promise.all([check(s.ai_model), check(s.look_model)]);
       return json({
         ok: true, key_found: true, model: s.ai_model,
-        status: res?.status ?? 0,
-        key_valid: !!res && res.status !== 401,
-        model_available: res?.status === 200,
+        status,
+        key_valid: status !== 0 && status !== 401,
+        model_available: status === 200,
+        look_model: s.look_model,
+        look_model_available: lookStatus === 200,
       });
     }
 
