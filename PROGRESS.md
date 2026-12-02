@@ -346,3 +346,9 @@ cd apps/mobile && npx eas init && npm run build:dev:android   # .env وeas.json 
 - التطبيق 1.5.2 (versionCode 16): `OutfitLook` (الصورة 2:3 فوق صور القطع)، `OutfitLookPending` («نرسم لك التنسيقة…»)، تحديث كل 12 ثانية ما دامت صورة تتجهز.
 - اللوحة patch24 منشورة (`dpl_Db22sUqXFtdyXfHkbcEVHSf3CnW2`): قسم «صورة التنسيقة» بإعدادات ستايلي، إحصاء «صور التنسيقات اليوم»، اختبار الاتصال يفحص نموذج الصور، وتكلفة الصور بسعر الصورة. اختبارات قاعدة البيانات محليًا: 423 ناجح.
 
+### الدومين retajoffice.app (2026-12-02)
+- الدومين مسجّل بـ Namecheap (خوادم الأسماء dns1/dns2.registrar-servers.com)، وعليه صفحة الركن الافتراضية.
+- انضاف بـ Vercel (كله verified): `retajoffice.app` ← مشروع retaj-admin (الموقع بالجذر واللوحة /admin)، `www.retajoffice.app` ← تحويل 308 للجذر، `app.retajoffice.app` ← مشروع retaj-web (نسخة الويب وتنزيل APK).
+- سجلات Namecheap المطلوبة (Advanced DNS، بعد حذف سجلات الركن): A `@` 216.198.79.1 و64.29.17.1، CNAME `www` 79119309363138c5.vercel-dns-017.com، CNAME `app` 60b564a5aadd8911.vercel-dns-017.com.
+- بعد ما تشتغل: تحديث `apps/admin/lib/site.ts` (url/apkUrl/webAppUrl) والوثائق، وSite URL بـ Supabase Auth، وروابط Play Console. العناوين القديمة *.vercel.app تبقى شغّالة.
+
