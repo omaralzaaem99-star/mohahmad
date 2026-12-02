@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import type { StyliItem } from '@retaj/shared';
@@ -13,23 +13,33 @@ export function OutfitCollage({
   items,
   urls,
   size,
+  onOpen,
 }: {
   items: StyliItem[];
   urls: Record<string, string> | undefined;
   size: number;
+  /** الضغط على صورة قطعة يفتحها بالشاشة الكاملة */
+  onOpen?: (item: StyliItem) => void;
 }) {
   const c = useColors();
   const gap = 6;
   const tile = (it: StyliItem | undefined, w: number, h: number, key: string) => {
     const uri = it ? urls?.[it.image_path] : undefined;
     return (
-      <View key={key} style={[styles.tile, { width: w, height: h, backgroundColor: c.raised, borderColor: c.rule }]}>
+      <Pressable
+        key={key}
+        disabled={!onOpen || !uri}
+        onPress={it && onOpen ? () => onOpen(it) : undefined}
+        accessibilityRole={onOpen && uri ? 'imagebutton' : undefined}
+        accessibilityLabel={onOpen && uri ? `كبّر صورة ${it?.label ?? 'القطعة'}` : undefined}
+        style={[styles.tile, { width: w, height: h, backgroundColor: c.raised, borderColor: c.rule }]}
+      >
         {uri ? (
           <Image source={{ uri, cacheKey: it!.image_path }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} accessibilityIgnoresInvertColors />
         ) : (
           <Ionicons name="shirt-outline" size={Math.min(w, h) / 3} color={c.ruleStrong} />
         )}
-      </View>
+      </Pressable>
     );
   };
 

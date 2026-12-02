@@ -12,6 +12,7 @@ import { Chip, ChipRow } from '@/components/Chip';
 import { Notice } from '@/components/Misc';
 import { OutfitCollage } from '@/components/OutfitCollage';
 import { OutfitLook, OutfitLookPending } from '@/components/OutfitLook';
+import { ImageViewer, type ViewerImage } from '@/components/ImageViewer';
 import { Sheet, SectionTitle } from '@/components/Sheet';
 import { EmptyState, ErrorState, Loading } from '@/components/States';
 import {
@@ -399,8 +400,19 @@ function OutfitCard({
   const missing = outfit.item_ids.length - items.length;
   const collage = compact ? Math.round(size * 0.42) : size;
   const look = outfit.look_status === 'ready' && outfit.look_path ? outfit.look_path : null;
+  // صور العارض: صورة التنسيقة أولًا ثم القطع من الرأس للقدم
+  const [viewer, setViewer] = useState<number | null>(null);
+  const gallery: ViewerImage[] = [
+    ...(look && urls?.[look] ? [{ uri: urls[look]!, key: look, label: outfit.title }] : []),
+    ...items.filter((it) => urls?.[it.image_path]).map((it) => ({ uri: urls![it.image_path]!, key: it.image_path, label: it.label })),
+  ];
+  const openAt = (key: string) => {
+    const i = gallery.findIndex((g) => g.key === key);
+    if (i >= 0) setViewer(i);
+  };
   return (
     <Sheet style={compact ? { gap: space.md } : { gap: space.md, ...paperShadow }}>
+      <ImageViewer images={gallery} index={viewer} onClose={() => setViewer(null)} />
       {headline ? (
         <View style={styles.rowBetween}>
           <AppText variant="label" tone="primary">{headline}</AppText>
@@ -410,16 +422,16 @@ function OutfitCard({
       <View style={compact ? { flexDirection: 'row', gap: space.md } : { gap: space.md, alignItems: 'center' }}>
         {look ? (
           <View style={{ gap: space.sm, alignItems: 'center' }}>
-            <OutfitLook uri={urls?.[look]} path={look} width={compact ? collage : Math.round(size * 0.86)} />
+            <OutfitLook uri={urls?.[look]} path={look} width={compact ? collage : Math.round(size * 0.86)} onPress={() => openAt(look)} />
             {compact ? null : (
               <>
                 <AppText variant="caption" tone="muted">القطع من خزانتك</AppText>
-                <OutfitCollage items={items} urls={urls} size={Math.round(size * 0.5)} />
+                <OutfitCollage items={items} urls={urls} size={Math.round(size * 0.5)} onOpen={(it) => openAt(it.image_path)} />
               </>
             )}
           </View>
         ) : (
-          <OutfitCollage items={items} urls={urls} size={collage} />
+          <OutfitCollage items={items} urls={urls} size={collage} onOpen={(it) => openAt(it.image_path)} />
         )}
         <View style={{ flex: compact ? 1 : undefined, gap: 4, alignSelf: 'stretch' }}>
           <AppText variant={compact ? 'bodyStrong' : 'title'}>{outfit.title}</AppText>

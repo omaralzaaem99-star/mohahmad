@@ -1,4 +1,4 @@
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '@/components/AppText';
@@ -6,11 +6,17 @@ import { useColors } from '@/theme/theme';
 import { radius, space } from '@/theme/tokens';
 
 /** صورة التنسيقة المولّدة: شخصية مجسمة لابسة قطع الطالب (نسبة 2:3) */
-export function OutfitLook({ uri, path, width }: { uri: string | undefined; path: string; width: number }) {
+export function OutfitLook({ uri, path, width, onPress }: { uri: string | undefined; path: string; width: number; onPress?: () => void }) {
   const c = useColors();
   const height = Math.round(width * 1.5);
   return (
-    <View style={[styles.frame, { width, height, backgroundColor: c.raised, borderColor: c.rule }]}>
+    <Pressable
+      disabled={!onPress || !uri}
+      onPress={onPress}
+      accessibilityRole={onPress && uri ? 'imagebutton' : undefined}
+      accessibilityLabel={onPress && uri ? 'كبّر صورة التنسيقة' : undefined}
+      style={[styles.frame, { width, height, backgroundColor: c.raised, borderColor: c.rule }]}
+    >
       {uri ? (
         <Image
           source={{ uri, cacheKey: path }}
@@ -22,7 +28,7 @@ export function OutfitLook({ uri, path, width }: { uri: string | undefined; path
       ) : (
         <ActivityIndicator color={c.primary} />
       )}
-    </View>
+    </Pressable>
   );
 }
 

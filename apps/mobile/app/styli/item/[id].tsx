@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Alert, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import {
@@ -12,6 +12,7 @@ import {
   type StyliSeason,
 } from '@retaj/shared';
 import { Screen } from '@/components/Screen';
+import { ImageViewer } from '@/components/ImageViewer';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Chip, ChipRow } from '@/components/Chip';
@@ -47,6 +48,7 @@ export default function StyliItemScreen() {
   const urls = useStyliUrls(item && item.status !== 'rejected' ? [item.image_path] : []);
 
   const [category, setCategory] = useState<StyliCategory>('top');
+  const [zoom, setZoom] = useState(false);
   const [label, setLabel] = useState('');
   const [colors, setColors] = useState<StyliColor[]>([]);
   const [formality, setFormality] = useState<StyliFormality>('casual');
@@ -143,9 +145,16 @@ export default function StyliItemScreen() {
         </View>
       }
     >
-      <View style={[styles.photo, { width: photo, height: photo, backgroundColor: c.raised, borderColor: c.rule }]}>
+      <Pressable
+        disabled={!uri}
+        onPress={() => setZoom(true)}
+        accessibilityRole="imagebutton"
+        accessibilityLabel="كبّر الصورة"
+        style={[styles.photo, { width: photo, height: photo, backgroundColor: c.raised, borderColor: c.rule }]}
+      >
         {uri ? <Image source={{ uri, cacheKey: item.image_path }} style={StyleSheet.absoluteFill} contentFit="contain" /> : null}
-      </View>
+      </Pressable>
+      <ImageViewer images={uri ? [{ uri, key: item.image_path, label: item.label }] : []} index={zoom ? 0 : null} onClose={() => setZoom(false)} />
 
       {item.status === 'pending' ? (
         <Sheet style={{ gap: space.sm }}>

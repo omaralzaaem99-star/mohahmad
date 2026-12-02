@@ -354,3 +354,8 @@ cd apps/mobile && npx eas init && npm run build:dev:android   # .env وeas.json 
 - 2026-12-02 17:29: المستخدم حوّل خوادم الأسماء بـ Namecheap إلى ns1/ns2.vercel-dns.com (سجلات Advanced DNS ما انضبطت). Vercel بعده ما تعرّف (zone=false). روابط الموقع بالكود صارت على الدومين الجديد، وpatch25 جاهز بـ /tmp/p16 (patch25.json + unpack25.cjs) ينتشر أول ما يشتغل الدومين؛ اللوحة المنشورة بعدها على الروابط القديمة.
 - 2026-12-02 23:05: المستخدم رجّع الخوادم لـ Namecheap وصلّح السجلات (A @ ×2، CNAME www، CNAME app، وحذف سجل الركن 192.64.119.58 اللي كان يسبب «Your connection is not private»). Vercel: الثلاثة misconfigured=false، وشهادات: www تلقائية، والرئيسي وapp بـ issue_cert. patch25 منشور (`dpl_8tAwbv93RbAyQ7HHmaimAr37LjXX`، «patches 2-25»): canonical وog:image على https://retajoffice.app، وزر التنزيل ونسخة الويب على app.retajoffice.app. تأكدت إن /privacy و/contact وapp.retajoffice.app يرجعن 200.
 
+### ستايلي: فتح الصور بالشاشة الكاملة (2026-12-02، ضمن 1.5.2)
+- `ImageViewer` جديد (Modal أسود): الصورة contain، زر ✕ وزر الرجوع للإغلاق، عدّاد «2 / 4»، أزرار السابقة/التالية بـ start/end (أثبت من السحب الأفقي ويه RTL على أندرويد)، اسم القطعة تحت، وتكبير بالأصابع على آيفون.
+- التنسيقة: الضغط على أي صورة قطعة (أو صورة الشخصية المجسمة) يفتح العارض على كل صور التنسيقة (الصورة المولّدة أولًا ثم القطع). شاشة القطعة: الضغط على الصورة الكبيرة يكبّرها.
+- `OutfitCollage` صار يقبل `onOpen`، و`OutfitLook` يقبل `onPress`. فحص الأنواع نظيف.
+
