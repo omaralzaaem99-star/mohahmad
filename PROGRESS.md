@@ -351,4 +351,5 @@ cd apps/mobile && npx eas init && npm run build:dev:android   # .env وeas.json 
 - انضاف بـ Vercel (كله verified): `retajoffice.app` ← مشروع retaj-admin (الموقع بالجذر واللوحة /admin)، `www.retajoffice.app` ← تحويل 308 للجذر، `app.retajoffice.app` ← مشروع retaj-web (نسخة الويب وتنزيل APK).
 - سجلات Namecheap المطلوبة (Advanced DNS، بعد حذف سجلات الركن): A `@` 216.198.79.1 و64.29.17.1، CNAME `www` 79119309363138c5.vercel-dns-017.com، CNAME `app` 60b564a5aadd8911.vercel-dns-017.com.
 - بعد ما تشتغل: تحديث `apps/admin/lib/site.ts` (url/apkUrl/webAppUrl) والوثائق، وSite URL بـ Supabase Auth، وروابط Play Console. العناوين القديمة *.vercel.app تبقى شغّالة.
+- 2026-12-02 17:29: المستخدم حوّل خوادم الأسماء بـ Namecheap إلى ns1/ns2.vercel-dns.com (سجلات Advanced DNS ما انضبطت). Vercel بعده ما تعرّف (zone=false). روابط الموقع بالكود صارت على الدومين الجديد، وpatch25 جاهز بـ /tmp/p16 (patch25.json + unpack25.cjs) ينتشر أول ما يشتغل الدومين؛ اللوحة المنشورة بعدها على الروابط القديمة.
 

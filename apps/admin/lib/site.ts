@@ -4,11 +4,12 @@ import { createClient } from '@supabase/supabase-js';
 
 // صفحات الموقع العامة على جذر الدومين (/، /privacy …) — بلا جلسة، تقرأ إعدادات المتجر العامة فقط
 export const SITE = {
-  url: 'https://retaj-admin.vercel.app',
+  // الدومين الرسمي (العناوين القديمة *.vercel.app تبقى شغّالة)
+  url: 'https://retajoffice.app',
   brand: 'مكتب ريتاج',
   legalName: 'منصة مكتب ريتاج',
-  apkUrl: 'https://retaj-web.vercel.app/downloads/retaj-latest.apk',
-  webAppUrl: 'https://retaj-web.vercel.app',
+  apkUrl: 'https://app.retajoffice.app/downloads/retaj-latest.apk',
+  webAppUrl: 'https://app.retajoffice.app',
 };
 
 export const LEGAL_LINKS = [

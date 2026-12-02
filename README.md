@@ -48,7 +48,7 @@ supabase/tests         اختبارات قاعدة البيانات (RLS، ال�
 | ملفات البيئة | `apps/mobile/.env` و`apps/admin/.env.local` و`eas.json` فيها عنوان المشروع والمفتاح العام فقط |
 | تسجيل الدخول بـ SMS | **ينتظرك**: تفعيل Phone وإدخال بيانات المزود في لوحة Supabase (القسم ٤) |
 | أول مدير | **ينتظرك**: Add user في اللوحة ثم `bootstrap_first_admin` |
-| لوحة الإدارة | **منشورة على Vercel**: https://retaj-admin.vercel.app/admin/login (مشروع `retaj-admin`، منطقة فرانكفورت). ربط دومينك: Vercel > Settings > Domains |
+| لوحة الإدارة | **منشورة على Vercel**: https://retajoffice.app/admin/login (مشروع `retaj-admin`، منطقة فرانكفورت؛ العنوان القديم retaj-admin.vercel.app يبقى شغّال). الموقع العام على https://retajoffice.app، ونسخة الويب على https://app.retajoffice.app |
 | تطبيق Android | **مبني ومجرَّب البناء**: مربوط بمشروع Expo `5f608563-…`، فحص الأنواع نظيف بالحزم الحقيقية، ونسخة APK للتجربة (موقّعة بمفتاح تجريبي) |
 | نسخة المتاجر | **ينتظرك**: `npx eas-cli build -p android --profile production` من جهازك (EAS يولّد مفتاح التوقيع)، وiOS يحتاج حساب Apple Developer |
 | إشعارات Android | **ينتظر**: مفتاح Firebase (FCM) في إعدادات Expo؛ مركز الإشعارات داخل التطبيق يعمل بدونه |
@@ -267,7 +267,7 @@ npm run test:db:local           # يتطلب PostgreSQL محليًا (PGHOST/PGP
 
 إعدادات Supabase المطلوبة:
 1. **Authentication > Sign In / Providers > Email:** فعّل Email، و**أوقف Confirm email** حتى يدخل الزبون مباشرة بعد إنشاء الحساب بلا رسالة تأكيد. إن تركته مفعّلًا، يعرض التطبيق شاشة إدخال رمز التأكيد (يحتاج القالب أدناه وخادم بريد).
-2. **Authentication > URL Configuration:** ضع Site URL = `https://retaj-admin.vercel.app/admin` بدل `localhost:3000`.
+2. **Authentication > URL Configuration:** ضع Site URL = `https://retajoffice.app/admin` بدل `localhost:3000`، وأضف `https://retaj-admin.vercel.app/admin/**` بقائمة Redirect URLs حتى يبقى العنوان القديم يشتغل.
 3. لاسترجاع كلمة المرور برمز بدل رابط، عدّل في **Authentication > Emails > Templates** قالب **Reset Password** (وقالب **Confirm signup** إن أبقيت التأكيد) ليحتوي `{{ .Token }}`، مثلًا:
 
 ```html

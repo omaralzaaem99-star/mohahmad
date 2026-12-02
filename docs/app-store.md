@@ -30,8 +30,8 @@ eas submit -p ios --profile production    # يرفع البناء إلى App Sto
 | الاسم | منصة مكتب ريتاج |
 | اللغة الأساسية | العربية |
 | الفئة | Shopping (أو Education كفئة ثانوية) |
-| رابط سياسة الخصوصية | https://retaj-web.vercel.app/legal/privacy |
-| رابط الدعم | https://retaj-web.vercel.app |
+| رابط سياسة الخصوصية | https://retajoffice.app/privacy |
+| رابط الدعم | https://retajoffice.app/contact |
 | التصنيف العمري | 4+ |
 | التشفير | لا يستخدم تشفيرًا غير معفى (مضبوط في `ITSAppUsesNonExemptEncryption`) |
 

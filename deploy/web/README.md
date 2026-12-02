@@ -1,10 +1,10 @@
-# نسخة الموقع (retaj-web.vercel.app)
+# نسخة الويب (app.retajoffice.app)
 
 واجهة التطبيق نفسها مصدّرة للويب بـ `npx expo export -p web` من `apps/mobile`
 (الإعداد في `app.config.ts` → `web`، وتعديلات الويب في `src/lib/webShell.ts` و`metro.config.js`).
 
-- مشروع Vercel: `retaj-web` (prj_xAtuo6Mr2SIkvM3pUnZxM2ygXITP)، الإنتاج على https://retaj-web.vercel.app
-- رابط تحميل تطبيق أندرويد الثابت: https://retaj-web.vercel.app/downloads/retaj-latest.apk
+- مشروع Vercel: `retaj-web` (prj_xAtuo6Mr2SIkvM3pUnZxM2ygXITP)، الإنتاج على https://app.retajoffice.app (والقديم https://retaj-web.vercel.app يبقى شغّال)
+- رابط تحميل تطبيق أندرويد الثابت: https://app.retajoffice.app/downloads/retaj-latest.apk
 - `fetch.mjs` يُشغَّل أثناء بناء Vercel: ينزّل ملف الويب المضغوط وملف APK من جلسة البناء،
   ويتحقق من sha256 لكل منهما قبل النشر، ويرفض البناء عند أي اختلاف.
 
