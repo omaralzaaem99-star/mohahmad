@@ -359,3 +359,10 @@ cd apps/mobile && npx eas init && npm run build:dev:android   # .env وeas.json 
 - التنسيقة: الضغط على أي صورة قطعة (أو صورة الشخصية المجسمة) يفتح العارض على كل صور التنسيقة (الصورة المولّدة أولًا ثم القطع). شاشة القطعة: الضغط على الصورة الكبيرة يكبّرها.
 - `OutfitCollage` صار يقبل `onOpen`، و`OutfitLook` يقبل `onPress`. فحص الأنواع نظيف.
 
+
+### تجهيز بناء الآيفون من GitHub (2026-12-05)
+- `eas.json`: إعداد `production` صار بيه `ios.image: latest` (شرط Expo للبناء من GitHub)، فـ Build from GitHub ← iOS ← `production` يطلّع ملف `.ipa` للمتجر.
+- تأكدنا من إعدادات iOS بـ `expo config`: المعرّف `com.ritaj.office`، الإصدار 1.5.2، رقم البناء 12، آيفون فقط، وأسباب طلب الكاميرا والصور والموقع بالعربي.
+- `docs/app-store.md`: خطوة الشهادات لأول مرة (`eas credentials -p ios` من حاسبة صاحب الحساب، ودخول Apple بالطرفية فقط)، البناء من موقع Expo، الرفع لـ App Store Connect،
+  وتصحيح ملاحظة رقم البناء (`appVersionSource: local`، يزيد بالكود قبل كل رفع).
+- على المستخدم: حساب مطوّر Apple، ثم خطوة الشهادات مرة وحدة، ثم أول بناء iOS.

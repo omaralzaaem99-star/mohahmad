@@ -14,13 +14,32 @@
 
 ## البناء والرفع
 
+**مرة واحدة فقط (شهادات Apple):** البناء من GitHub لا يستطيع تسجيل الدخول إلى Apple بنفسه، لذلك تُحفظ شهادات iOS في Expo أول مرة
+من حاسوب صاحب الحساب (ويندوز أو ماك، لا يلزم ماك):
+
 ```bash
+git clone https://github.com/mahmoodkawany/retaj-office.git
+cd retaj-office && npm install
 cd apps/mobile
-eas build -p ios --profile production     # يبني على خوادم Expo، لا يحتاج ماك
-eas submit -p ios --profile production    # يرفع البناء إلى App Store Connect
+npx eas-cli@latest login
+npx eas-cli@latest credentials -p ios
+#   Which build profile → production
+#   Log in to your Apple account → Y  (كلمة المرور ورمز التحقق تُكتب في الطرفية فقط)
+#   Build Credentials → All: Set up all the required credentials
+#   Push Notifications → Set up (مفتاح إشعارات Apple)
 ```
 
-رقم البناء لـ iOS يزيد تلقائيًا من خوادم Expo (`appVersionSource: remote` و`autoIncrement`).
+**كل بناء بعدها من موقع Expo:** Builds ← Build from GitHub ← Platform: **iOS** ← Branch: `main` ← Build profile: **`production`**.
+الناتج ملف `.ipa` لا يُثبَّت مباشرة على الآيفون؛ يصل إلى الأجهزة عن طريق TestFlight أو المتجر فقط.
+
+**الرفع إلى App Store Connect** (من صفحة البناء في موقع Expo، أو من الحاسوب):
+
+```bash
+npx eas-cli@latest submit -p ios --profile production --latest
+```
+
+**رقم البناء:** `appVersionSource: local`، فرقم البناء يأتي من `ios.buildNumber` في `app.config.ts`. كل رفع جديد إلى App Store Connect
+يحتاج رقمًا أكبر من السابق (يُرفع في الكود قبل البناء).
 «إرسال للمراجعة» داخل App Store Connect خطوة منفصلة يوافق عليها صاحب الحساب.
 
 ## بيانات صفحة المتجر في App Store Connect
