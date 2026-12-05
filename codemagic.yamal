@@ -1,0 +1,71 @@
+workflows:
+  ios-release:
+    name: Retaj Office iOS
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+
+    integrations:
+      app_store_connect: "SIQ Codemagic"
+
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.ritaj.office
+      node: "22"
+      xcode: "27.1"
+      cocoapods: default
+      vars:
+        APP_BUNDLE_ID: "com.ritaj.office"
+        EXPO_PUBLIC_SUPABASE_URL: "https://szyykxugtlickllljwdr.supabase.co"
+        EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_hpO-9_O4NZRURcH8iQA74g_zj3jelXB"
+        EXPO_PUBLIC_OTP_LENGTH: "6"
+        EXPO_PUBLIC_OTP_RESEND_SECONDS: "60"
+
+    scripts:
+      - name: Install npm workspace dependencies
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR"
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Generate iOS project and install Pods
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR/apps/mobile"
+          CI=1 npx --no-install expo prebuild --platform ios --no-install
+          cd ios
+          pod install
+
+      - name: Sign and build IPA
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR/apps/mobile/ios"
+
+          shopt -s nullglob
+          projects=(*.xcodeproj)
+          if [ "${#projects[@]}" -ne 1 ]; then
+            echo "Expected one generated Xcode project."
+            exit 1
+          fi
+          project="${projects[0]}"
+          scheme="${project%.xcodeproj}"
+          workspace="$scheme.xcworkspace"
+          test -d "$workspace"
+
+          xcode-project use-profiles --project "$project"
+          xcode-project build-ipa --workspace "$workspace" --scheme "$scheme"
+
+    artifacts:
+      - apps/mobile/ios/build/ios/ipa/*.ipa
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
